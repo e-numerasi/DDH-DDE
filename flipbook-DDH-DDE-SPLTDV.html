@@ -1,0 +1,2780 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1" />
+<title>DDH &amp; DDE — Desain Didaktis SPLTDV — Flipbook</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Cinzel:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* =========================================================
+   DESIGN TOKENS
+   ========================================================= */
+:root {
+  --paper: #f5ecd7;
+  --paper-light: #fbf5e3;
+  --paper-shadow: #e8dcb8;
+  --ink: #2a2018;
+  --ink-soft: #4a3d2e;
+  --ink-mute: #7a6b54;
+  --emerald: #1f5f4a;
+  --emerald-deep: #143b2e;
+  --emerald-light: #2c7a60;
+  --gold: #c9a870;
+  --gold-deep: #a07e3f;
+  --gold-soft: #e6d4a3;
+  --maroon: #6b2a1a;
+  --rule: #c4b690;
+
+  --serif: 'Lora', Georgia, serif;
+  --display: 'Cormorant Garamond', 'Times New Roman', serif;
+  --title: 'Cinzel', serif;
+  --ui: 'Inter', -apple-system, sans-serif;
+
+  --book-w: 1080px;
+  --book-h: 720px;
+  --pg-padding-h: 56px;
+  --pg-padding-v: 60px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  height: 100%;
+  overflow: hidden;
+}
+
+body {
+  font-family: var(--serif);
+  background:
+    radial-gradient(ellipse at top, #2a3f3a 0%, #0e1a17 70%),
+    #0e1a17;
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 20px;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Ambient texture for backdrop */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background-image:
+    radial-gradient(circle at 20% 30%, rgba(201, 168, 112, 0.06) 0%, transparent 40%),
+    radial-gradient(circle at 80% 70%, rgba(31, 95, 74, 0.08) 0%, transparent 40%);
+  pointer-events: none;
+}
+
+/* =========================================================
+   HEADER UI
+   ========================================================= */
+.app-header {
+  position: fixed;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 22px;
+  background: rgba(20, 30, 28, 0.65);
+  border: 1px solid rgba(201, 168, 112, 0.25);
+  border-radius: 999px;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+.app-header h1 {
+  font-family: var(--title);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--gold-soft);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+.app-header .divider {
+  width: 1px;
+  height: 16px;
+  background: rgba(201, 168, 112, 0.3);
+}
+.app-header .toc-btn {
+  font-family: var(--ui);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--gold-soft);
+  background: transparent;
+  border: 1px solid rgba(201, 168, 112, 0.4);
+  padding: 5px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+.app-header .toc-btn:hover {
+  background: rgba(201, 168, 112, 0.15);
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+/* =========================================================
+   FLIPBOOK STAGE
+   ========================================================= */
+.stage {
+  perspective: 2800px;
+  perspective-origin: 50% 50%;
+  width: 100%;
+  max-width: var(--book-w);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.book {
+  position: relative;
+  width: var(--book-w);
+  height: var(--book-h);
+  transform-style: preserve-3d;
+  /* Subtle floating animation */
+  animation: float 8s ease-in-out infinite;
+  filter: drop-shadow(0 30px 60px rgba(0, 0, 0, 0.55));
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+
+/* Spine shadow down the middle */
+.book::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 30px;
+  height: 100%;
+  transform: translateX(-50%);
+  background:
+    linear-gradient(90deg,
+      rgba(0,0,0,0) 0%,
+      rgba(0,0,0,0.18) 30%,
+      rgba(0,0,0,0.32) 50%,
+      rgba(0,0,0,0.18) 70%,
+      rgba(0,0,0,0) 100%);
+  z-index: 1000;
+  pointer-events: none;
+}
+
+/* The "back of the book" — visible behind the rightmost unflipped leaf */
+.book-back {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  z-index: 0;
+}
+.book-back .half {
+  width: 50%;
+  height: 100%;
+  background:
+    linear-gradient(135deg, #0f2a22 0%, #1a3a30 50%, #0f2a22 100%);
+  border: 1px solid #08171180;
+}
+.book-back .half.left {
+  border-radius: 4px 0 0 4px;
+  box-shadow: inset -4px 0 12px rgba(0,0,0,0.4);
+}
+.book-back .half.right {
+  border-radius: 0 4px 4px 0;
+  box-shadow: inset 4px 0 12px rgba(0,0,0,0.4);
+}
+
+/* =========================================================
+   LEAVES & PAGES
+   ========================================================= */
+.leaf {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 50%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transform-origin: left center;
+  transition: transform 0.95s cubic-bezier(0.645, 0.045, 0.355, 1.000);
+  cursor: pointer;
+}
+.leaf.flipped {
+  transform: rotateY(-180deg);
+}
+.leaf.flipping {
+  cursor: grabbing;
+}
+
+.page {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: var(--paper);
+  background-image:
+    radial-gradient(ellipse at 30% 20%, rgba(255,255,255,0.6) 0%, transparent 50%),
+    radial-gradient(ellipse at 70% 80%, rgba(232, 220, 184, 0.5) 0%, transparent 50%),
+    repeating-linear-gradient(0deg, transparent 0, transparent 2px, rgba(180, 160, 110, 0.025) 2px, rgba(180,160,110,0.025) 3px);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.page.front {
+  border-radius: 0 4px 4px 0;
+  box-shadow:
+    inset 12px 0 24px -12px rgba(0,0,0,0.25),
+    inset 0 0 80px rgba(180, 150, 90, 0.06);
+}
+.page.back {
+  transform: rotateY(180deg);
+  border-radius: 4px 0 0 4px;
+  box-shadow:
+    inset -12px 0 24px -12px rgba(0,0,0,0.25),
+    inset 0 0 80px rgba(180, 150, 90, 0.06);
+}
+
+/* Page subtle "deckle" edge decoration */
+.page.front::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 4px;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(120, 100, 60, 0.18));
+  pointer-events: none;
+}
+.page.back::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 4px;
+  height: 100%;
+  background: linear-gradient(-90deg, transparent, rgba(120, 100, 60, 0.18));
+  pointer-events: none;
+}
+
+/* Page content container */
+.page-inner {
+  flex: 1;
+  padding: var(--pg-padding-v) var(--pg-padding-h);
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  overflow: hidden;
+}
+.page.front .page-inner { padding-right: calc(var(--pg-padding-h) - 12px); padding-left: calc(var(--pg-padding-h) + 12px); }
+.page.back  .page-inner { padding-left: calc(var(--pg-padding-h) - 12px); padding-right: calc(var(--pg-padding-h) + 12px); }
+
+/* Footer (page number) */
+.page-footer {
+  font-family: var(--ui);
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  color: var(--ink-mute);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+}
+.page-footer .ornament {
+  width: 30px;
+  height: 1px;
+  background: var(--rule);
+}
+
+/* =========================================================
+   CONTENT TYPOGRAPHY
+   ========================================================= */
+.eyebrow {
+  font-family: var(--title);
+  font-size: 11px;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: var(--emerald);
+  margin-bottom: 18px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.eyebrow::before, .eyebrow::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--rule);
+  max-width: 40px;
+}
+
+h2.chapter-title {
+  font-family: var(--display);
+  font-size: 38px;
+  font-weight: 600;
+  line-height: 1.05;
+  color: var(--ink);
+  margin-bottom: 18px;
+  letter-spacing: -0.01em;
+}
+h3.section {
+  font-family: var(--display);
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--emerald-deep);
+  margin: 18px 0 10px 0;
+  line-height: 1.2;
+  letter-spacing: -0.005em;
+}
+h4.sub {
+  font-family: var(--display);
+  font-size: 17px;
+  font-weight: 600;
+  font-style: italic;
+  color: var(--maroon);
+  margin: 12px 0 6px 0;
+}
+
+p {
+  font-family: var(--serif);
+  font-size: 12.5px;
+  line-height: 1.65;
+  color: var(--ink);
+  margin-bottom: 9px;
+  text-align: justify;
+  hyphens: auto;
+}
+p.lead {
+  font-size: 13.5px;
+  line-height: 1.6;
+  font-style: italic;
+  color: var(--ink-soft);
+}
+
+ul, ol { padding-left: 20px; margin-bottom: 8px; }
+li { font-size: 12px; line-height: 1.55; margin-bottom: 4px; color: var(--ink); }
+
+strong { color: var(--emerald-deep); font-weight: 600; }
+em { font-style: italic; color: var(--ink-soft); }
+
+/* Drop cap for chapter openings */
+.dropcap::first-letter {
+  font-family: var(--display);
+  font-size: 56px;
+  font-weight: 700;
+  float: left;
+  line-height: 0.85;
+  margin: 4px 8px 0 0;
+  color: var(--emerald);
+  font-style: italic;
+}
+
+/* Tables */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 8px 0;
+  font-size: 10.5px;
+  font-family: var(--serif);
+}
+table th {
+  background: var(--emerald-deep);
+  color: var(--gold-soft);
+  font-family: var(--ui);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 7px 8px;
+  text-align: left;
+  border: 1px solid var(--emerald-deep);
+}
+table td {
+  padding: 6px 8px;
+  border: 1px solid #d4c8a4;
+  background: rgba(255, 255, 255, 0.35);
+  vertical-align: top;
+  line-height: 1.45;
+}
+table tr:nth-child(even) td {
+  background: rgba(232, 220, 184, 0.4);
+}
+
+/* Pull-out callout cards */
+.callout {
+  border: 1px solid var(--gold-deep);
+  background: linear-gradient(135deg, rgba(230, 212, 163, 0.45) 0%, rgba(245, 236, 215, 0.7) 100%);
+  border-radius: 3px;
+  padding: 12px 14px;
+  margin: 10px 0;
+  font-size: 11.5px;
+  position: relative;
+}
+.callout::before {
+  content: "";
+  position: absolute;
+  top: 6px; left: 6px; right: 6px; bottom: 6px;
+  border: 1px solid rgba(160, 126, 63, 0.3);
+  pointer-events: none;
+  border-radius: 1px;
+}
+.callout .callout-title {
+  font-family: var(--title);
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--maroon);
+  margin-bottom: 6px;
+  display: block;
+}
+.callout p, .callout li { font-size: 11.5px; }
+.callout.emerald {
+  border-color: var(--emerald);
+  background: linear-gradient(135deg, rgba(44, 122, 96, 0.18), rgba(245, 236, 215, 0.7));
+}
+.callout.emerald .callout-title { color: var(--emerald-deep); }
+
+/* Profile cards */
+.profile-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 8px;
+  margin: 10px 0;
+}
+.profile-card {
+  border: 1px solid var(--rule);
+  border-top: 3px solid var(--emerald);
+  padding: 9px 10px;
+  background: rgba(255,255,255,0.35);
+  border-radius: 2px;
+}
+.profile-card.quitter { border-top-color: var(--maroon); }
+.profile-card.camper  { border-top-color: var(--gold-deep); }
+.profile-card.climber { border-top-color: var(--emerald); }
+.profile-card .name {
+  font-family: var(--title);
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+.profile-card.quitter .name { color: var(--maroon); }
+.profile-card.camper .name  { color: var(--gold-deep); }
+.profile-card.climber .name { color: var(--emerald-deep); }
+.profile-card .score {
+  font-family: var(--display);
+  font-size: 13px;
+  font-style: italic;
+  color: var(--ink-mute);
+  margin-bottom: 6px;
+}
+.profile-card ul {
+  padding-left: 14px;
+}
+.profile-card li {
+  font-size: 10.5px;
+  line-height: 1.4;
+  margin-bottom: 2px;
+}
+
+/* Ornamental dividers */
+.ornament-rule {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin: 14px auto;
+  color: var(--gold-deep);
+}
+.ornament-rule .line {
+  flex: 1;
+  height: 1px;
+  background: var(--rule);
+  max-width: 90px;
+}
+.ornament-rule .glyph {
+  font-family: var(--display);
+  font-size: 16px;
+  font-style: italic;
+}
+
+/* Two-column flow */
+.two-col {
+  column-count: 2;
+  column-gap: 22px;
+  column-rule: 1px solid rgba(180, 160, 110, 0.25);
+}
+.two-col p { font-size: 11.5px; }
+
+/* =========================================================
+   COVER (special pages)
+   ========================================================= */
+.cover {
+  background:
+    radial-gradient(ellipse at center, #1f5f4a 0%, #143b2e 70%, #0a1f17 100%);
+  color: var(--gold-soft);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 60px 50px;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  box-sizing: border-box;
+  border-radius: inherit;
+}
+.cover::before {
+  content: "";
+  position: absolute;
+  inset: 26px;
+  border: 1px solid rgba(201, 168, 112, 0.55);
+}
+.cover::after {
+  content: "";
+  position: absolute;
+  inset: 32px;
+  border: 1px solid rgba(201, 168, 112, 0.25);
+}
+.cover .cover-content {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: 100%;
+  width: 100%;
+  justify-content: space-between;
+  padding: 40px 0;
+}
+.cover .cover-mark {
+  font-family: var(--title);
+  font-size: 11px;
+  letter-spacing: 0.4em;
+  color: var(--gold);
+  text-transform: uppercase;
+}
+.cover .cover-mark::before, .cover .cover-mark::after {
+  content: "❖";
+  margin: 0 14px;
+  color: var(--gold-deep);
+}
+.cover .cover-title-block {
+  text-align: center;
+}
+.cover .cover-eyebrow {
+  font-family: var(--title);
+  font-size: 13px;
+  letter-spacing: 0.5em;
+  color: var(--gold);
+  margin-bottom: 24px;
+}
+.cover h1.cover-title {
+  font-family: var(--display);
+  font-size: 56px;
+  font-weight: 700;
+  line-height: 1.0;
+  color: #f3e3b8;
+  margin-bottom: 6px;
+  letter-spacing: -0.01em;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.4);
+}
+.cover h1.cover-title em {
+  font-style: italic;
+  color: var(--gold);
+}
+.cover .cover-subtitle {
+  font-family: var(--display);
+  font-size: 18px;
+  font-style: italic;
+  color: var(--gold-soft);
+  font-weight: 500;
+  margin: 16px 0 28px;
+  letter-spacing: 0.02em;
+}
+.cover .cover-subject {
+  font-family: var(--title);
+  font-size: 12px;
+  letter-spacing: 0.3em;
+  color: var(--gold-soft);
+  padding: 14px 30px;
+  border-top: 1px solid rgba(201, 168, 112, 0.4);
+  border-bottom: 1px solid rgba(201, 168, 112, 0.4);
+  text-transform: uppercase;
+}
+.cover .cover-subject strong { color: var(--gold); font-weight: 700; }
+.cover .cover-foot {
+  text-align: center;
+}
+.cover .cover-audience {
+  font-family: var(--serif);
+  font-size: 12px;
+  font-style: italic;
+  color: var(--gold-soft);
+  margin-bottom: 12px;
+  letter-spacing: 0.04em;
+}
+.cover .cover-year {
+  font-family: var(--display);
+  font-size: 32px;
+  font-weight: 700;
+  color: var(--gold);
+  letter-spacing: 0.1em;
+}
+
+/* Decorative SVG corners on cover */
+.cover .corner {
+  position: absolute;
+  width: 60px;
+  height: 60px;
+  z-index: 3;
+  color: var(--gold);
+  opacity: 0.85;
+}
+.cover .corner.tl { top: 20px; left: 20px; }
+.cover .corner.tr { top: 20px; right: 20px; transform: rotate(90deg); }
+.cover .corner.bl { bottom: 20px; left: 20px; transform: rotate(-90deg); }
+.cover .corner.br { bottom: 20px; right: 20px; transform: rotate(180deg); }
+
+/* Inside front cover, back cover */
+.endpaper {
+  background:
+    repeating-linear-gradient(45deg, transparent 0 12px, rgba(31, 95, 74, 0.08) 12px 13px),
+    linear-gradient(135deg, #f0e3c6 0%, #e8d9b4 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 60px;
+}
+.endpaper .stamp {
+  text-align: center;
+  border: 1px solid var(--emerald);
+  padding: 30px 40px;
+  background: rgba(255,255,255,0.4);
+  max-width: 320px;
+}
+.endpaper .stamp .ornament-rule { margin: 10px auto; }
+.endpaper .stamp h3 {
+  font-family: var(--display);
+  color: var(--emerald-deep);
+  font-style: italic;
+  font-size: 18px;
+  margin-bottom: 6px;
+}
+.endpaper .stamp p {
+  font-size: 11px;
+  color: var(--ink-soft);
+  text-align: center;
+}
+
+/* Chapter divider page */
+.chapter-divider {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  height: 100%;
+  padding: 0 30px;
+}
+.chapter-divider .roman {
+  font-family: var(--display);
+  font-size: 88px;
+  font-weight: 600;
+  font-style: italic;
+  color: var(--gold-deep);
+  line-height: 1;
+  margin-bottom: 6px;
+}
+.chapter-divider .label {
+  font-family: var(--title);
+  font-size: 13px;
+  letter-spacing: 0.4em;
+  color: var(--ink-mute);
+  margin-bottom: 22px;
+}
+.chapter-divider h1 {
+  font-family: var(--display);
+  font-size: 38px;
+  font-weight: 600;
+  color: var(--emerald-deep);
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  margin-bottom: 26px;
+  max-width: 80%;
+}
+.chapter-divider .ornament-rule { width: 60%; }
+.chapter-divider .summary {
+  font-family: var(--display);
+  font-size: 14px;
+  font-style: italic;
+  color: var(--ink-soft);
+  max-width: 75%;
+  line-height: 1.5;
+}
+
+/* =========================================================
+   NAVIGATION CONTROLS
+   ========================================================= */
+.nav-controls {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 18px;
+  background: rgba(20, 30, 28, 0.65);
+  border: 1px solid rgba(201, 168, 112, 0.25);
+  border-radius: 999px;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+.nav-btn {
+  background: transparent;
+  border: 1px solid rgba(201, 168, 112, 0.4);
+  color: var(--gold-soft);
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  transition: all 0.25s ease;
+  font-family: var(--ui);
+}
+.nav-btn:hover:not(:disabled) {
+  background: rgba(201, 168, 112, 0.18);
+  border-color: var(--gold);
+  color: var(--gold);
+  transform: translateY(-1px);
+}
+.nav-btn:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+.page-counter {
+  font-family: var(--ui);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  color: var(--gold-soft);
+  min-width: 90px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.page-counter .current {
+  color: var(--gold);
+  font-weight: 600;
+  font-size: 14px;
+}
+
+/* =========================================================
+   TABLE OF CONTENTS DRAWER
+   ========================================================= */
+.toc-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(10, 20, 18, 0.85);
+  backdrop-filter: blur(8px);
+  z-index: 200;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 30px;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+.toc-overlay.open {
+  display: flex;
+  opacity: 1;
+}
+.toc-panel {
+  background: var(--paper);
+  background-image:
+    radial-gradient(ellipse at 30% 20%, rgba(255,255,255,0.6), transparent 50%);
+  max-width: 700px;
+  width: 100%;
+  max-height: 85vh;
+  overflow-y: auto;
+  padding: 40px 50px;
+  border: 1px solid var(--gold);
+  border-radius: 4px;
+  position: relative;
+  transform: scale(0.96);
+  transition: transform 0.3s ease;
+  box-shadow: 0 30px 60px rgba(0,0,0,0.5);
+}
+.toc-overlay.open .toc-panel { transform: scale(1); }
+.toc-panel::before {
+  content: "";
+  position: absolute;
+  inset: 8px;
+  border: 1px solid rgba(160, 126, 63, 0.3);
+  pointer-events: none;
+}
+.toc-panel h2 {
+  font-family: var(--display);
+  font-size: 32px;
+  color: var(--emerald-deep);
+  text-align: center;
+  font-style: italic;
+  margin-bottom: 4px;
+}
+.toc-panel .toc-sub {
+  font-family: var(--title);
+  font-size: 11px;
+  letter-spacing: 0.3em;
+  color: var(--ink-mute);
+  text-align: center;
+  margin-bottom: 22px;
+}
+.toc-list {
+  list-style: none;
+  padding: 0;
+}
+.toc-list li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 8px 6px;
+  margin: 0;
+  cursor: pointer;
+  transition: background 0.2s ease;
+  border-radius: 2px;
+  font-family: var(--serif);
+  font-size: 13px;
+  color: var(--ink);
+}
+.toc-list li:hover {
+  background: rgba(201, 168, 112, 0.18);
+}
+.toc-list li .toc-num {
+  font-family: var(--title);
+  color: var(--gold-deep);
+  letter-spacing: 0.1em;
+  font-size: 11px;
+  flex-shrink: 0;
+  width: 50px;
+}
+.toc-list li .toc-title {
+  flex: 1;
+}
+.toc-list li.chapter .toc-title {
+  font-family: var(--display);
+  font-weight: 700;
+  font-style: italic;
+  font-size: 15px;
+  color: var(--emerald-deep);
+}
+.toc-list li .toc-pg {
+  font-family: var(--ui);
+  font-size: 11px;
+  color: var(--ink-mute);
+  font-variant-numeric: tabular-nums;
+}
+.toc-list li .toc-dots {
+  flex: 0 0 auto;
+  border-bottom: 1px dotted var(--rule);
+  flex: 1;
+  margin-bottom: 4px;
+  min-width: 20px;
+}
+.toc-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  background: transparent;
+  border: 1px solid var(--rule);
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  cursor: pointer;
+  color: var(--ink-soft);
+  font-size: 18px;
+  z-index: 10;
+}
+.toc-close:hover { background: rgba(0,0,0,0.06); color: var(--ink); }
+
+/* =========================================================
+   LOADER & HINT
+   ========================================================= */
+.hint {
+  position: fixed;
+  bottom: 80px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: var(--ui);
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(230, 212, 163, 0.5);
+  z-index: 50;
+  pointer-events: none;
+  animation: hintFade 6s ease-in-out forwards;
+}
+@keyframes hintFade {
+  0%, 60% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* =========================================================
+   MOBILE / RESPONSIVE
+   ========================================================= */
+@media (max-width: 1180px) {
+  .stage {
+    transform: scale(calc(0.94 * (100vw - 40px) / 1080));
+    transform-origin: center center;
+  }
+}
+@media (max-width: 760px) {
+  body { padding: 60px 8px 80px; }
+  :root {
+    --book-w: 96vw;
+    --book-h: calc(96vw * 1.4);
+    --pg-padding-h: 22px;
+    --pg-padding-v: 28px;
+  }
+  .stage { transform: none; }
+  .book {
+    width: var(--book-w);
+    height: var(--book-h);
+  }
+  /* On mobile: show single page, hide left half of leaves, show only fronts */
+  .leaf {
+    width: 100%;
+    left: 0;
+    transform-origin: center center;
+    transition: transform 0.6s ease, opacity 0.4s ease;
+  }
+  .leaf.flipped {
+    transform: translateX(-110%);
+    opacity: 0;
+    pointer-events: none;
+  }
+  .page.back { display: none; }
+  .page.front { border-radius: 4px; }
+  .book::after { display: none; }
+  .book-back { display: none; }
+  h1.cover-title { font-size: 36px; }
+  .cover .cover-subtitle { font-size: 14px; }
+  .cover .cover-eyebrow { font-size: 10px; letter-spacing: 0.3em; }
+  .cover .cover-subject { font-size: 10px; padding: 10px 16px; }
+  .cover .cover-year { font-size: 24px; }
+  h2.chapter-title { font-size: 24px; }
+  h3.section { font-size: 16px; }
+  h4.sub { font-size: 14px; }
+  p, li { font-size: 11.5px; }
+  table { font-size: 10px; }
+  table th, table td { padding: 5px 6px; }
+  .chapter-divider .roman { font-size: 60px; }
+  .chapter-divider h1 { font-size: 24px; }
+  .profile-grid { grid-template-columns: 1fr; }
+  .two-col { column-count: 1; }
+  .app-header h1 { font-size: 11px; letter-spacing: 0.12em; }
+  .app-header { padding: 8px 14px; gap: 8px; }
+  .toc-panel { padding: 24px 22px; }
+  .toc-panel h2 { font-size: 22px; }
+  .toc-list li .toc-num { width: 40px; font-size: 10px; }
+  .toc-list li.chapter .toc-title { font-size: 13px; }
+  .toc-list li { font-size: 11.5px; }
+}
+
+/* ============= Additional styles for later leaves ============= */
+
+/* Maroon callout variant */
+.callout.maroon {
+  border-color: var(--maroon);
+  background: linear-gradient(135deg, rgba(107, 42, 26, 0.10), rgba(245, 236, 215, 0.7));
+}
+.callout.maroon .callout-title { color: var(--maroon); }
+
+/* Profile card alternate label structure used in LKPD section */
+.profile-card .profile-name {
+  font-family: var(--title);
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin-bottom: 2px;
+}
+.profile-card .profile-tag {
+  font-family: var(--display);
+  font-style: italic;
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+
+/* Bibliography list */
+ul.biblio {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+ul.biblio li {
+  font-family: var(--body);
+  font-size: 11.5px;
+  line-height: 1.55;
+  padding: 8px 0 8px 22px;
+  border-bottom: 1px dotted rgba(60, 50, 35, 0.18);
+  text-indent: -22px;
+  margin-left: 22px;
+}
+ul.biblio li:last-child { border-bottom: none; }
+
+/* Glossary definition list */
+dl.glossary {
+  margin: 0;
+  padding: 0;
+  font-size: 11.5px;
+}
+dl.glossary dt {
+  font-family: var(--title);
+  font-weight: 600;
+  font-size: 11.5px;
+  letter-spacing: 0.06em;
+  color: var(--emerald-deep);
+  margin-top: 8px;
+}
+dl.glossary dt:first-child { margin-top: 0; }
+dl.glossary dd {
+  font-family: var(--body);
+  font-size: 11px;
+  line-height: 1.55;
+  color: var(--ink);
+  margin: 2px 0 6px 0;
+  padding-left: 12px;
+  border-left: 2px solid var(--gold);
+}
+
+/* Closing quote (refleksi akhir) */
+.closing-quote {
+  margin: 14px 0;
+  padding: 16px 20px;
+  background: linear-gradient(180deg, rgba(44, 122, 96, 0.06), rgba(245, 236, 215, 0));
+  border-left: 3px solid var(--gold-deep);
+  border-right: 3px solid var(--gold-deep);
+}
+
+/* Endpaper (back side) */
+.endpaper-back {
+  background:
+    radial-gradient(circle at 30% 20%, rgba(201, 168, 112, 0.12) 0%, transparent 55%),
+    radial-gradient(circle at 70% 80%, rgba(20, 59, 46, 0.08) 0%, transparent 60%),
+    var(--paper) !important;
+}
+.endpaper-back .page-inner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.endpaper-content {
+  text-align: center;
+  max-width: 80%;
+}
+.endpaper-glyph {
+  font-size: 38px;
+  color: var(--gold-deep);
+  margin-bottom: 18px;
+}
+.endpaper-line {
+  font-family: var(--display);
+  font-style: italic;
+  font-size: 14.5px;
+  color: var(--ink-soft);
+  line-height: 1.6;
+  margin: 4px 0;
+}
+
+/* Back cover */
+.back-cover {
+  background:
+    radial-gradient(circle at 80% 10%, rgba(201, 168, 112, 0.10) 0%, transparent 55%),
+    radial-gradient(circle at 10% 90%, rgba(201, 168, 112, 0.08) 0%, transparent 50%),
+    linear-gradient(180deg, #0d2a20 0%, #143b2e 50%, #0a1f17 100%) !important;
+  color: #f5ecd7 !important;
+  position: relative;
+}
+.back-cover::after {
+  content: "";
+  position: absolute;
+  inset: 24px;
+  border: 1px solid rgba(201, 168, 112, 0.35);
+  border-radius: 2px;
+  pointer-events: none;
+}
+.back-cover-inner {
+  position: absolute;
+  inset: 50px 44px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  z-index: 1;
+}
+.back-cover-top { text-align: center; }
+.back-cover-eyebrow {
+  font-family: var(--title);
+  font-size: 10px;
+  letter-spacing: 0.45em;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin-bottom: 14px;
+}
+.back-cover-glyph {
+  font-size: 26px;
+  color: var(--gold);
+  opacity: 0.85;
+}
+.back-cover-blurb {
+  font-family: var(--display);
+  font-size: 14px;
+  line-height: 1.6;
+  color: #e8dcb8;
+  text-align: center;
+  padding: 0 6px;
+}
+.back-cover-blurb p { margin: 0 0 12px 0; }
+.back-cover-quote {
+  font-family: var(--display);
+  font-style: italic;
+  font-size: 15px;
+  text-align: center;
+  color: var(--gold);
+  padding: 16px 20px;
+  border-top: 1px solid rgba(201, 168, 112, 0.35);
+  border-bottom: 1px solid rgba(201, 168, 112, 0.35);
+  margin: 18px 0;
+  line-height: 1.5;
+}
+.back-cover-bottom {
+  text-align: center;
+  padding-top: 12px;
+}
+.back-cover-publisher .pub-mark {
+  font-size: 22px;
+  color: var(--gold);
+  margin-bottom: 4px;
+}
+.back-cover-publisher .pub-name {
+  font-family: var(--title);
+  font-size: 11px;
+  letter-spacing: 0.35em;
+  color: var(--gold);
+  text-transform: uppercase;
+}
+
+/* ============= Title page styles ============= */
+.title-page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  height: 100%;
+  padding: 0 30px;
+}
+.title-eyebrow {
+  font-family: var(--title);
+  font-size: 11px;
+  letter-spacing: 0.4em;
+  color: var(--ink-mute);
+  text-transform: uppercase;
+  margin-bottom: 18px;
+}
+.title-main {
+  font-family: var(--display);
+  font-size: 38px;
+  font-weight: 600;
+  color: var(--emerald-deep);
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  margin: 18px 0 24px 0;
+  max-width: 90%;
+}
+.title-sub {
+  margin-bottom: 16px;
+  max-width: 80%;
+}
+.title-sub p { margin: 0; }
+.title-pub {
+  font-family: var(--title);
+  font-size: 11.5px;
+  letter-spacing: 0.18em;
+  color: var(--ink-soft);
+  text-transform: uppercase;
+  margin-top: 12px;
+}
+.title-pub p { margin: 4px 0; }
+
+/* ============= Static TOC list (inside Daftar Isi page) ============= */
+ul.toc-static {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 0 0;
+  font-family: var(--body);
+}
+ul.toc-static li {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 5px 0;
+  font-size: 11.5px;
+  border-bottom: 1px dotted rgba(60, 50, 35, 0.15);
+}
+ul.toc-static li:last-child { border-bottom: none; }
+ul.toc-static li .dots {
+  flex: 1;
+  border-bottom: 1px dotted rgba(60, 50, 35, 0.35);
+  margin: 0 6px;
+  height: 0;
+  position: relative;
+  top: -3px;
+}
+ul.toc-static li.toc-section {
+  border-bottom: none;
+  padding: 12px 0 4px 0;
+}
+ul.toc-static li.toc-section:first-child { padding-top: 4px; }
+ul.toc-static .toc-section-label {
+  font-family: var(--title);
+  font-size: 10.5px;
+  letter-spacing: 0.22em;
+  color: var(--gold-deep);
+  text-transform: uppercase;
+}
+
+/* ============= Misc ============= */
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="app-header">
+  <h1>DDH &amp; DDE · SPLTDV</h1>
+  <span class="divider"></span>
+  <button class="toc-btn" id="tocBtn">Daftar Isi</button>
+</div>
+
+<!-- Hint -->
+<div class="hint">← Klik tepi halaman atau gunakan panah untuk membuka →</div>
+
+<!-- Stage -->
+<div class="stage">
+  <div class="book" id="book">
+
+    <!-- Permanent back of book (visible behind unflipped leaves) -->
+    <div class="book-back">
+      <div class="half left"></div>
+      <div class="half right"></div>
+    </div>
+
+    <!-- LEAVES START HERE -->
+    <!-- Each .leaf has .page.front (odd page) and .page.back (next even page) -->
+
+    <!-- LEAF 0 : COVER + INSIDE FRONT COVER -->
+    <div class="leaf" data-leaf="0">
+      <div class="page front">
+        <div class="cover">
+          <svg class="corner tl" viewBox="0 0 60 60" fill="none" stroke="currentColor" stroke-width="1">
+            <path d="M2 20 L2 2 L20 2" />
+            <path d="M2 30 L2 8 L8 8 L8 30" opacity="0.6" />
+            <circle cx="14" cy="14" r="2" fill="currentColor" stroke="none"/>
+          </svg>
+          <svg class="corner tr" viewBox="0 0 60 60" fill="none" stroke="currentColor" stroke-width="1">
+            <path d="M2 20 L2 2 L20 2" />
+            <path d="M2 30 L2 8 L8 8 L8 30" opacity="0.6" />
+            <circle cx="14" cy="14" r="2" fill="currentColor" stroke="none"/>
+          </svg>
+          <svg class="corner bl" viewBox="0 0 60 60" fill="none" stroke="currentColor" stroke-width="1">
+            <path d="M2 20 L2 2 L20 2" />
+            <path d="M2 30 L2 8 L8 8 L8 30" opacity="0.6" />
+            <circle cx="14" cy="14" r="2" fill="currentColor" stroke="none"/>
+          </svg>
+          <svg class="corner br" viewBox="0 0 60 60" fill="none" stroke="currentColor" stroke-width="1">
+            <path d="M2 20 L2 2 L20 2" />
+            <path d="M2 30 L2 8 L8 8 L8 30" opacity="0.6" />
+            <circle cx="14" cy="14" r="2" fill="currentColor" stroke="none"/>
+          </svg>
+          <div class="cover-content">
+            <div class="cover-mark">Penelitian Desain Didaktis</div>
+            <div class="cover-title-block">
+              <div class="cover-eyebrow">DDH · DDE</div>
+              <h1 class="cover-title">Desain Didaktis<br/><em>SPLTDV</em></h1>
+              <div class="cover-subtitle">Hipotetik &amp; Empiris<br/>Berbasis Adversity Quotient</div>
+              <div class="cover-subject"><strong>Sistem Pertidaksamaan Linear Dua Variabel</strong></div>
+            </div>
+            <div class="cover-foot">
+              <div class="cover-audience">Untuk Penelitian Desain Didaktis · Guru Matematika SMA/SMK/MA</div>
+              <div class="cover-year">2025</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="page back endpaper-back">
+        <div class="page-inner">
+          <div class="endpaper-content">
+            <div class="endpaper-glyph">❦</div>
+            <p class="endpaper-line">Dari rancangan teoretis</p>
+            <p class="endpaper-line">menuju desain yang teruji —</p>
+            <div class="ornament-rule" style="margin: 24px auto; max-width: 220px;"><span class="line"></span><span class="glyph">✦</span><span class="line"></span></div>
+            <p class="endpaper-line">delapan belas hambatan belajar,</p>
+            <p class="endpaper-line">tiga puluh empat antisipasi pedagogis,</p>
+            <p class="endpaper-line">empat alat bantu yang lahir di kelas.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LEAF 1 : Halaman Judul + Pengantar -->
+    <div class="leaf" data-leaf="1">
+      <div class="page front">
+        <div class="page-inner title-page">
+          <div class="title-eyebrow">Penelitian Desain Didaktis</div>
+          <div class="ornament-rule"><span class="line"></span><span class="glyph">❖</span><span class="line"></span></div>
+          <h1 class="title-main">Desain Didaktis SPLTDV</h1>
+          <div class="title-sub">
+            <p style="font-style: italic; font-size: 15px; color: var(--ink-soft); margin: 6px 0;">Desain Didaktis Hipotetik (DDH)<br/>&amp; Desain Didaktis Empiris (DDE)</p>
+            <p style="font-size: 12px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--gold-deep); margin-top: 16px;">Berbasis Adversity Quotient</p>
+          </div>
+          <div class="ornament-rule" style="margin-top: 32px;"><span class="line"></span><span class="glyph">❖</span><span class="line"></span></div>
+          <div class="title-pub">
+            <p>Numerasi · Sistem Pertidaksamaan Linear Dua Variabel</p>
+            <p style="margin-top: 14px;">Makassar · 2025</p>
+          </div>
+        </div>
+        <div class="page-footer"><span class="ornament"></span>i<span class="ornament"></span></div>
+      </div>
+      <div class="page back">
+        <div class="page-inner">
+          <div class="eyebrow">Pengantar</div>
+          <h2 class="chapter-title">Kata Pengantar</h2>
+          <div class="ornament-rule"><span class="line"></span><span class="glyph">❖</span><span class="line"></span></div>
+          <p class="dropcap">Dokumen ini menyajikan dua artefak utama dalam kerangka <em>Didactical Design Research</em> (DDR): <strong>Desain Didaktis Hipotetik</strong> (DDH) sebagai rancangan teoretis sebelum implementasi, dan <strong>Desain Didaktis Empiris</strong> (DDE) sebagai hasil penyempurnaan setelah analisis metapedadidaktik dan retrospektif.</p>
+          <p>DDH dikembangkan berdasarkan pemetaan delapan belas <em>learning obstacles</em> yang dialami siswa dengan profil <em>adversity quotient</em> (AQ) berbeda — Quitter, Camper, Climber. Dari sini, dirancang empat Situasi Didaktis progresif dengan metode SCALE dan <em>scaffolding</em> berdiferensiasi.</p>
+          <p>DDE merupakan hasil refinasi DDH setelah implementasi nyata. Komponen yang efektif dipertahankan, sementara komponen yang perlu disempurnakan direvisi berdasarkan bukti empiris. Hasilnya: enam belas Antisipasi Didaktis Pedagogis (ADP) baru, empat alat bantu visual yang diformalkan, dan kerangka kognitif Protokol 4 Langkah.</p>
+          <div class="ornament-rule" style="margin: 18px 0;"><span class="line"></span><span class="glyph">§</span><span class="line"></span></div>
+          <p style="text-align: right; font-style: italic; font-size: 12.5px;">Penyusun</p>
+        </div>
+        <div class="page-footer"><span class="ornament"></span>ii<span class="ornament"></span></div>
+      </div>
+    </div>
+
+    <!-- LEAF 2 : Daftar Isi + Petunjuk -->
+    <div class="leaf" data-leaf="2">
+      <div class="page front">
+        <div class="page-inner">
+          <div class="eyebrow">Index</div>
+          <h2 class="chapter-title">Daftar Isi</h2>
+          <div class="ornament-rule"><span class="line"></span><span class="glyph">❖</span><span class="line"></span></div>
+          <ul class="toc-static">
+            <li class="toc-section"><span class="toc-section-label">Pembuka</span></li>
+            <li><span>Kata Pengantar</span><span class="dots"></span><span>ii</span></li>
+            <li><span>Daftar Isi · Petunjuk</span><span class="dots"></span><span>iii</span></li>
+            <li class="toc-section"><span class="toc-section-label">Bagian I — DDH (Hipotetik)</span></li>
+            <li><span>Pemetaan Learning Obstacles</span><span class="dots"></span><span>2</span></li>
+            <li><span>LO Quitter · Camper · Climber</span><span class="dots"></span><span>3</span></li>
+            <li><span>Karakteristik &amp; Siklus per AQ</span><span class="dots"></span><span>7</span></li>
+            <li><span>SD1 — Konsep Dasar (Kantin)</span><span class="dots"></span><span>9</span></li>
+            <li><span>SD2 — Representasi Grafis (Fotokopi)</span><span class="dots"></span><span>11</span></li>
+            <li><span>SD3 — Jenis Daerah (Perencanaan)</span><span class="dots"></span><span>13</span></li>
+            <li><span>SD4 — Optimasi (Toko Roti)</span><span class="dots"></span><span>15</span></li>
+            <li><span>Sintesis &amp; Kontribusi Inovatif DDH</span><span class="dots"></span><span>17</span></li>
+            <li class="toc-section"><span class="toc-section-label">Bagian II — DDE (Empiris)</span></li>
+            <li><span>Pendahuluan &amp; Komponen DDE</span><span class="dots"></span><span>19</span></li>
+            <li><span>Analisis Metapedadidaktik</span><span class="dots"></span><span>21</span></li>
+            <li><span>Analisis Retrospektif &amp; Revisi DDH→DDE</span><span class="dots"></span><span>23</span></li>
+            <li><span>16 Antisipasi Didaktis Pedagogis Baru</span><span class="dots"></span><span>25</span></li>
+            <li><span>Pemetaan 18 Learning Obstacles</span><span class="dots"></span><span>27</span></li>
+            <li><span>DDE Siap Implementasi: SD1–SD4</span><span class="dots"></span><span>29</span></li>
+            <li><span>Alat Bantu &amp; Kerangka Kognitif</span><span class="dots"></span><span>33</span></li>
+            <li><span>Scaffolding Berdiferensiasi &amp; Fading</span><span class="dots"></span><span>37</span></li>
+            <li><span>Struktur Evaluasi Numerasi</span><span class="dots"></span><span>39</span></li>
+            <li><span>Catatan Implementasi untuk Guru</span><span class="dots"></span><span>41</span></li>
+          </ul>
+        </div>
+        <div class="page-footer"><span class="ornament"></span>iii<span class="ornament"></span></div>
+      </div>
+      <div class="page back">
+        <div class="page-inner">
+          <div class="eyebrow">Panduan</div>
+          <h2 class="chapter-title">Petunjuk Penggunaan</h2>
+          <div class="ornament-rule"><span class="line"></span><span class="glyph">❖</span><span class="line"></span></div>
+          <p>Dokumen ini terdiri atas dua bagian yang saling melengkapi:</p>
+          <div class="callout">
+            <span class="callout-title">Bagian I — DDH (Hipotetik)</span>
+            <p style="margin: 0; font-size: 11.5px;">Rancangan teoretis lengkap: pemetaan 18 <em>learning obstacles</em> dalam 6 dimensi, karakteristik per profil AQ, empat Situasi Didaktis dengan ADP, dan sintesis kontribusi inovatif.</p>
+          </div>
+          <div class="callout emerald">
+            <span class="callout-title">Bagian II — DDE (Empiris)</span>
+            <p style="margin: 0; font-size: 11.5px;">Hasil refinasi setelah implementasi: ringkasan analisis metapedadidaktik &amp; retrospektif, 16 ADP baru, formalisasi alat bantu (Kode Warna, Stabilo, Protokol, Tabel Jembatan, Desmos), panduan <em>scaffolding</em>, struktur evaluasi, dan delapan prinsip kunci untuk guru.</p>
+          </div>
+          <h4 class="sub">Cara Membaca</h4>
+          <p style="font-size: 11.5px;">Pembaca yang baru mengenal kerangka ini disarankan membaca dari awal hingga akhir. Praktisi yang sudah familiar dapat langsung melompat ke <strong>DDE Siap Implementasi</strong> (Bagian II) untuk panduan praktis.</p>
+          <div class="callout maroon">
+            <span class="callout-title">Legenda Profil AQ</span>
+            <p style="margin: 0; font-size: 11px;"><span style="color: var(--maroon);">●</span> <strong>Quitter</strong> — kecemasan tinggi, butuh struktur eksplisit · <span style="color: var(--gold-deep);">●</span> <strong>Camper</strong> — prosedural, butuh refleksi konseptual · <span style="color: var(--emerald-deep);">●</span> <strong>Climber</strong> — eksploratif, butuh tantangan strategis</p>
+          </div>
+        </div>
+        <div class="page-footer"><span class="ornament"></span>iv<span class="ornament"></span></div>
+      </div>
+    </div>
+
+    <!-- LEAF 3 : PART I divider + Pemetaan LO intro -->
+    <div class="leaf" data-leaf="3">
+      <div class="page front">
+        <div class="page-inner">
+          <div class="chapter-divider">
+            <div class="roman">I</div>
+            <div class="label">Bagian Pertama</div>
+            <h1>Desain Didaktis<br/>Hipotetik</h1>
+            <div class="ornament-rule"><span class="line"></span><span class="glyph">❖</span><span class="line"></span></div>
+            <p class="summary">Rancangan teoretis berbasis pemetaan empiris <em>learning obstacles</em> — empat Situasi Didaktis progresif dengan diferensiasi <em>scaffolding</em> per profil AQ.</p>
+          </div>
+        </div>
+        <div class="page-footer"><span class="ornament"></span>1<span class="ornament"></span></div>
+      </div>
+      <div class="page back">
+        <div class="page-inner">
+          <div class="eyebrow">Pemetaan</div>
+          <h3 class="section">Learning Obstacles dalam Pembelajaran SPLTDV</h3>
+          <p>Brousseau (1997) mengidentifikasi tiga jenis hambatan belajar: ontogenik, didaktik, dan epistemologis. Penelitian ini memperluasnya menjadi <strong>enam dimensi</strong> yang dipetakan terhadap tiga profil AQ — menghasilkan delapan belas <em>learning obstacles</em> (LO).</p>
+          <h4 class="sub">Enam Dimensi Hambatan Belajar</h4>
+          <table>
+            <thead><tr><th>Dimensi</th><th>Esensi</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Epistemologis</strong></td><td>Hambatan terkait sifat pengetahuan itu sendiri — misalnya, bingung mengapa pertidaksamaan punya banyak solusi</td></tr>
+              <tr><td><strong>Didaktis</strong></td><td>Hambatan akibat cara mengajar — misalnya, ketergantungan pada <em>scaffolding</em> karena pembelajaran <em>one-size-fits-all</em></td></tr>
+              <tr><td><strong>Psikologis</strong></td><td>Hambatan emosional/motivasional — kecemasan matematis, kepuasan minimal, ketidakpuasan dengan prosedural</td></tr>
+              <tr><td><strong>Konseptual</strong></td><td>Kesulitan memahami atau menghubungkan konsep — interpretasi geometris, multi-representasi</td></tr>
+              <tr><td><strong>Prosedural</strong></td><td>Kesalahan dalam pelaksanaan langkah — operasi bilangan negatif, aturan tanpa kondisi</td></tr>
+              <tr><td><strong>Instrumental</strong></td><td>Kebutuhan akan alat/perangkat tertentu — Desmos untuk eksplorasi, integrasi multi-konsep</td></tr>
+            </tbody>
+          </table>
+          <div class="callout emerald">
+            <span class="callout-title">Logika Pemetaan</span>
+            <p style="margin: 0; font-size: 11px;">Setiap dimensi memunculkan hambatan yang <strong>berbeda</strong> pada tiap profil AQ. Quitter cenderung punya hambatan psikologis dan didaktis dominan; Camper hambatan epistemologis dan konseptual; Climber justru hambatan didaktis (kurang tantangan) dan instrumental.</p>
+          </div>
+        </div>
+        <div class="page-footer"><span class="ornament"></span>2<span class="ornament"></span></div>
+      </div>
+    </div>
+
+    <!-- LEAF 4 : LO Quitter -->
+    <div class="leaf" data-leaf="4">
+      <div class="page front">
+        <div class="page-inner">
+          <div class="eyebrow">Pemetaan LO · Profil AQ</div>
+          <h3 class="section">Kelompok Quitter — Enam Hambatan</h3>
+          <p class="lead">Hambatan psikologis sebagai penghalang utama yang memperkuat semua hambatan lainnya.</p>
+          <table>
+            <thead><tr><th>Dimensi</th><th>Hambatan Spesifik &amp; Strategi DDH</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Psikologis</strong> <span style="color:var(--ink-mute); font-size:10px;">(SD1–3)</span></td><td>Kecemasan matematis menghambat partisipasi · siklus penghindaran-kegagalan<br/><em>Strategi:</em> Anonymous Gallery, penguatan positif, sukses bertahap, <em>wait time</em> 10–12 detik</td></tr>
+              <tr><td><strong>Epistemologis</strong> <span style="color:var(--ink-mute); font-size:10px;">(SD1)</span></td><td>Sulit bedakan solusi persamaan (diskret) vs pertidaksamaan (area)<br/><em>Strategi:</em> Konteks kantin (tepat vs maksimal), tabel perbandingan, enumerasi solusi ganda</td></tr>
+              <tr><td><strong>Didaktis</strong> <span style="color:var(--ink-mute); font-size:10px;">(SD1–4)</span></td><td>Ketergantungan <em>scaffolding</em>, lumpuh tanpa contoh<br/><em>Strategi:</em> Diferensiasi prosedural — contoh → terpandu → <em>checklist</em> → mandiri</td></tr>
+              <tr><td><strong>Konseptual</strong> <span style="color:var(--ink-mute); font-size:10px;">(SD2)</span></td><td>Sulit interpretasi geometris daerah solusi<br/><em>Strategi:</em> Tabel sebagai jembatan konseptual, plot banyak titik, konteks konkret</td></tr>
+              <tr><td><strong>Prosedural</strong> <span style="color:var(--ink-mute); font-size:10px;">(SD3)</span></td><td>Kesalahan sistematis operasi bilangan negatif, <em>trial-error</em> tanpa logika<br/><em>Strategi:</em> Latihan terstruktur + umpan balik instan, visualisasi garis bilangan, mnemonik</td></tr>
+              <tr><td><strong>Instrumental</strong> <span style="color:var(--ink-mute); font-size:10px;">(SD4)</span></td><td>Integrasi mandiri semua konsep tanpa ketergantungan <em>scaffolding</em><br/><em>Strategi:</em> <em>Fading</em> bertahap, latihan translasi terpandu, bantuan teknologi (Desmos)</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="page-footer"><span class="ornament"></span>3<span class="ornament"></span></div>
+      </div>
+      <div class="page back">
+        <div class="page-inner">
+          <div class="eyebrow">Pemetaan LO · Profil AQ</div>
+          <h3 class="section">Kelompok Camper — Enam Hambatan</h3>
+          <p class="lead">Hambatan psikologis (motivasi) dan konseptual (transfer) — pencapaian di bawah potensi.</p>
+          <table>
+            <thead><tr><th>Dimensi</th><th>Hambatan Spesifik &amp; Strategi DDH</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Epistemologis</strong> <span style="color:var(--ink-mute); font-size:10px;">(SD1)</span></td><td>Prosedur tanpa justifikasi konseptual ("tahu cara, tak tahu mengapa")<br/><em>Strategi:</em> Pertanyaan metakognitif "mengapa", <em>bridging</em> ke konsep teoretis</td></tr>
+              <tr><td><strong>Didaktis</strong> <span style="color:var(--ink-mute); font-size:10px;">(SD1, SD2)</span></td><td>Sulit adaptasi saat variasi soal — gagal jika konteks diubah<br/><em>Strategi:</em> Kerangka Pahami-Model-Selesaikan, variasi konteks dengan struktur sama</td></tr>
+              <tr><td><strong>Psikologis</strong> <span style="color:var(--ink-mute); font-size:10px;">(SD3)</span></td><td>Kepuasan dengan hafalan aturan, motivasi pragmatis<br/><em>Strategi:</em> Tantangan konflik kognitif, pertanyaan reflektif, eksplorasi terpandu</td></tr>
+              <tr><td><strong>Konseptual</strong> <span style="color:var(--ink-mute); font-size:10px;">(SD2)</span></td><td>Sulit hubungkan representasi aljabar-grafis-kontekstual<br/><em>Strategi:</em> Translasi eksplisit, tabel perantara, <em>think-aloud</em>, <em>schema building</em></td></tr>
+              <tr><td><strong>Prosedural</strong> <span style="color:var(--ink-mute); font-size:10px;">(SD3)</span></td><td>Aplikasi aturan mekanis tanpa perhatikan kondisi<br/><em>Strategi:</em> Latihan diskriminasi (kontras kasus), pertanyaan "kapan/mengapa"</td></tr>
+              <tr><td><strong>Instrumental</strong> <span style="color:var(--ink-mute); font-size:10px;">(SD4)</span></td><td>Bingung di masalah multi-konsep, butuh panduan integrasi<br/><em>Strategi:</em> Masalah autentik kompleks, refleksi metakognitif, kolaborasi sebaya, <em>fading support</em></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="page-footer"><span class="ornament"></span>4<span class="ornament"></span></div>
+      </div>
+    </div>
+
+    <!-- LEAF 5 : LO Climber + Karakteristik Siklus -->
+    <div class="leaf" data-leaf="5">
+      <div class="page front">
+        <div class="page-inner">
+          <div class="eyebrow">Pemetaan LO · Profil AQ</div>
+          <h3 class="section">Kelompok Climber — Enam Hambatan</h3>
+          <p class="lead">Hambatan didaktis dan epistemologis — kebutuhan tantangan kompleks dan akses ke materi lanjutan.</p>
+          <table>
+            <thead><tr><th>Dimensi</th><th>Hambatan Spesifik &amp; Strategi DDH</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Epistemologis</strong> <span style="color:var(--ink-mute); font-size:10px;">(SD1)</span></td><td>Tidak ada hambatan — kapasitas pemahaman lanjutan butuh difasilitasi<br/><em>Strategi:</em> <em>Problem posing</em>, pertanyaan investigatif, koneksi ke topik lanjut, pembuktian formal</td></tr>
+              <tr><td><strong>Didaktis</strong> <span style="color:var(--ink-mute); font-size:10px;">(SD1–4)</span></td><td>Risiko kehilangan keterlibatan tanpa tantangan memadai<br/><em>Strategi:</em> Masalah perluasan berjenjang, otonomi belajar, portofolio investigasi</td></tr>
+              <tr><td><strong>Psikologis</strong> <span style="color:var(--ink-mute); font-size:10px;">(SD1–4)</span></td><td>Ketidakpuasan dengan pembelajaran prosedural — <em>growth mindset</em> kuat<br/><em>Strategi:</em> Investigasi mandiri, eksplorasi lanjut, kebebasan intelektual</td></tr>
+              <tr><td><strong>Konseptual</strong> <span style="color:var(--ink-mute); font-size:10px;">(SD3)</span></td><td>Butuh koneksi dengan konsep matematis lain — paham &lt; 15 menit<br/><em>Strategi:</em> Koneksi <em>interdomain</em> eksplisit (program linear), investigasi teoretis</td></tr>
+              <tr><td><strong>Prosedural</strong> <span style="color:var(--ink-mute); font-size:10px;">(SD3)</span></td><td>Butuh eksplorasi koneksi lintas topik matematis<br/><em>Strategi:</em> Minimalkan batasan, sediakan sumber daya <em>on-demand</em>, eksplorasi lintas topik</td></tr>
+              <tr><td><strong>Instrumental</strong> <span style="color:var(--ink-mute); font-size:10px;">(SD4)</span></td><td>Butuh perangkat interaktif — manual terlalu lambat<br/><em>Strategi:</em> Integrasi Desmos/GeoGebra untuk visualisasi dinamis dan eksplorasi</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="page-footer"><span class="ornament"></span>5<span class="ornament"></span></div>
+      </div>
+      <div class="page back">
+        <div class="page-inner">
+          <div class="eyebrow">Karakteristik Hambatan</div>
+          <h3 class="section">Siklus Hambatan per Profil AQ</h3>
+          <p>Setiap profil terjebak dalam <em>siklus</em> yang khas. Memahami siklus ini menjadi kunci merancang intervensi yang tepat.</p>
+          <div class="callout maroon">
+            <span class="callout-title">Quitter — Siklus Negatif</span>
+            <p style="margin: 0; font-size: 11px;">Kecemasan matematika → mencegah keterlibatan → <em>learned helplessness</em> → mencegah usaha → kurang keterampilan prosedural → kegagalan → <em>fixed mindset</em> → mencegah pencarian bantuan → kesenjangan pembelajaran semakin besar.</p>
+            <p style="margin: 6px 0 0 0; font-size: 11px;"><strong>Prioritas Intervensi:</strong> Psikologis (atasi kecemasan, sukses autentik, ubah atribusi) → Prosedural &amp; Konseptual.</p>
+          </div>
+          <div class="callout">
+            <span class="callout-title">Camper — Siklus Stagnasi</span>
+            <p style="margin: 0; font-size: 11px;">Kepuasan dengan standar minimum → mencegah eksplorasi mendalam → pembelajaran prosedural tanpa konseptual → sulit transfer → stagnasi → pencapaian di bawah potensi → reinforcement pola "cukup baik".</p>
+            <p style="margin: 6px 0 0 0; font-size: 11px;"><strong>Prioritas Intervensi:</strong> Psikologis (motivasi: tantangan menarik, aspirasi personal) &amp; Konseptual (pemahaman mendalam, koneksi, transfer).</p>
+          </div>
+          <div class="callout emerald">
+            <span class="callout-title">Climber — Siklus Underchallenge</span>
+            <p style="margin: 0; font-size: 11px;">Kejenuhan dengan materi standar → ketidakpuasan → pencarian tantangan sendiri → risiko pembelajaran superfisial pada level lanjutan → kurangnya validasi kemampuan → potensi frustrasi dengan <em>pace</em> pembelajaran.</p>
+            <p style="margin: 6px 0 0 0; font-size: 11px;"><strong>Prioritas Intervensi:</strong> Didaktis (tantangan kompleks, pengayaan, eksplorasi mandiri) &amp; Epistemologis (koneksi lintas disiplin, pembuktian formal, refleksi mendalam).</p>
+          </div>
+        </div>
+        <div class="page-footer"><span class="ornament"></span>6<span class="ornament"></span></div>
+      </div>
+    </div>
+
+    <!-- LEAF 6 : Target Capaian + transition -->
+    <div class="leaf" data-leaf="6">
+      <div class="page front">
+        <div class="page-inner">
+          <div class="eyebrow">Target Capaian</div>
+          <h3 class="section">Sasaran Pembelajaran per Profil AQ</h3>
+          <p>Diferensiasi target memastikan setiap siswa berkembang sesuai zona perkembangan masing-masing — <em>bukan</em> meratakan capaian, melainkan memaksimalkan pertumbuhan dari titik berangkatnya.</p>
+          <div class="profile-grid">
+            <div class="profile-card" style="border-top: 4px solid var(--maroon);">
+              <div class="profile-name" style="color:var(--maroon);">QUITTER</div>
+              <div class="profile-tag">Target Realistis</div>
+              <p style="font-size: 10.5px; margin: 6px 0 0 0; line-height: 1.55;">• Partisipasi tanpa kecemasan<br/>• Pengalaman sukses awal<br/>• Kemampuan prosedur dasar<br/>• Perubahan atribusi negatif</p>
+            </div>
+            <div class="profile-card" style="border-top: 4px solid var(--gold-deep);">
+              <div class="profile-name" style="color:var(--gold-deep);">CAMPER</div>
+              <div class="profile-tag">Target Standar Plus</div>
+              <p style="font-size: 10.5px; margin: 6px 0 0 0; line-height: 1.55;">• Motivasi intrinsik lebih kuat<br/>• Pemahaman konseptual baik<br/>• Kemampuan transfer memadai<br/>• Aktualisasi potensi optimal</p>
+            </div>
+            <div class="profile-card" style="border-top: 4px solid var(--emerald-deep);">
+              <div class="profile-name" style="color:var(--emerald-deep);">CLIMBER</div>
+              <div class="profile-tag">Target Lanjutan</div>
+              <p style="font-size: 10.5px; margin: 6px 0 0 0; line-height: 1.55;">• Keterlibatan optimal<br/>• Kemampuan metakognitif kuat<br/>• Inovasi dan kreativitas<br/>• Kepuasan intelektual tinggi</p>
+            </div>
+          </div>
+          <div class="callout">
+            <span class="callout-title">Prinsip Diferensiasi Konvergen</span>
+            <p style="margin: 0; font-size: 11px;">Berbagai jalur <em>scaffolding</em> berbeda tetapi semua menuju tujuan pembelajaran yang sama. Bukan segregasi — melainkan pengayaan melalui keragaman strategi.</p>
+          </div>
+        </div>
+        <div class="page-footer"><span class="ornament"></span>7<span class="ornament"></span></div>
+      </div>
+      <div class="page back">
+        <div class="page-inner">
+          <div class="eyebrow">Empat Situasi Didaktis</div>
+          <h3 class="section">Pengantar Rancangan SD1 → SD4</h3>
+          <p>Empat Situasi Didaktis dirancang sebagai progresi yang membangun pemahaman bertahap — dari konsep dasar hingga aplikasi optimasi.</p>
+          <table>
+            <thead><tr><th>SD</th><th>Konteks</th><th>Fokus Matematis</th><th>Durasi</th></tr></thead>
+            <tbody>
+              <tr><td><strong>SD1</strong></td><td>Jajanan Kantin</td><td>Konsep dasar SPLTDV — solusi tunggal vs beragam</td><td>90'</td></tr>
+              <tr><td><strong>SD2</strong></td><td>Usaha Fotokopi Pak Budi</td><td>Representasi grafis multi-kuadran</td><td>90'</td></tr>
+              <tr><td><strong>SD3</strong></td><td>Perencanaan Sekolah</td><td>Klasifikasi 3 jenis daerah penyelesaian</td><td>90'</td></tr>
+              <tr><td><strong>SD4</strong></td><td>Toko Roti "Berkah Rezeki"</td><td>Integrasi optimasi metode titik sudut</td><td>90'</td></tr>
+            </tbody>
+          </table>
+          <h4 class="sub">Metode SCALE — Lima Fase</h4>
+          <div class="callout emerald">
+            <span class="callout-title">Set Up Goals · Contradict Adidactic · Anonymous Gallery · Lock-In · Extended</span>
+            <p style="margin: 0; font-size: 11px;">Lima fase yang membangun pengetahuan dari kontrak didaktis, eksplorasi terbimbing, berbagi anonim, formalisasi konsep, hingga transfer. Diferensiasi <em>scaffolding</em> diterapkan di setiap fase.</p>
+          </div>
+        </div>
+        <div class="page-footer"><span class="ornament"></span>8<span class="ornament"></span></div>
+      </div>
+    </div>
+
+    <!-- LEAF 7 : SD1 Design + ADP -->
+    <div class="leaf" data-leaf="7">
+      <div class="page front">
+        <div class="page-inner">
+          <div class="eyebrow">DDH · Situasi Didaktis 1</div>
+          <h3 class="section">SD1 — Konsep Dasar SPLTDV</h3>
+          <p class="lead">Konteks: <strong>Jajanan Kantin Sekolah</strong> — Nastar (Rp 2.000), Lolipop (Rp 3.500), maks Rp 10.000, total ≤ 5 butir, ≥ 1 butir.</p>
+          <h4 class="sub">Komponen Desain</h4>
+          <table>
+            <thead><tr><th>Komponen</th><th>Deskripsi</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Masalah Pembuka</strong></td><td>Situasi A (uang pas Rp 10.000, harus habis) vs Situasi B (maks Rp 10.000, boleh tidak habis)</td></tr>
+              <tr><td><strong>Variabel</strong></td><td>x = jumlah Nastar · y = jumlah Lolipop</td></tr>
+              <tr><td><strong>Sistem Pertidaksamaan</strong></td><td>2000x + 3500y ≤ 10.000 · x + y ≤ 5 · x + y ≥ 1 · x, y ≥ 0</td></tr>
+              <tr><td><strong>Fokus</strong></td><td>Karakteristik solusi persamaan vs pertidaksamaan; pemenuhan beberapa kendala bersamaan</td></tr>
+            </tbody>
+          </table>
+          <h4 class="sub">Antisipasi Didaktis Pedagogis (ADP)</h4>
+          <div class="callout maroon">
+            <span class="callout-title">Quitter — Scaffolding Prosedural</span>
+            <p style="margin: 0; font-size: 11px;">Template terstruktur + tabel bantuan · panduan langkah eksplisit dengan <em>worked examples</em> · dukungan emosional dan penguatan positif · pengalaman sukses bertahap.</p>
+          </div>
+          <div class="callout">
+            <span class="callout-title">Camper — Scaffolding Metakognitif</span>
+            <p style="margin: 0; font-size: 11px;">Pertanyaan pemandu untuk refleksi metakognitif · koneksi eksplisit antar konsep (<em>bridging</em>) · tantangan bertingkat dengan <em>schema building</em>.</p>
+          </div>
+          <div class="callout emerald">
+            <span class="callout-title">Climber — Scaffolding Strategis</span>
+            <p style="margin: 0; font-size: 11px;">Investigasi terbuka dengan <em>fading support</em> · tantangan kompleks (batasan diversifikasi) · evaluasi kritis untuk cegah generalisasi prematur · proyek mandiri (<em>independent problem posing</em>).</p>
+          </div>
+        </div>
+        <div class="page-footer"><span class="ornament"></span>9<span class="ornament"></span></div>
+      </div>
+      <div class="page back">
+        <div class="page-inner">
+          <div class="eyebrow">SD1 · Lintasan SCALE</div>
+          <h3 class="section">Implementasi 5 Fase — 90 Menit</h3>
+          <table>
+            <thead><tr><th>Fase</th><th>Quitter</th><th>Camper</th><th>Climber</th><th>Durasi</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Set Up Goals</strong></td><td>Demonstrasi konkret dengan contoh sederhana</td><td>Diskusi analitis tentang karakteristik dan pola solusi</td><td>Investigasi mendalam: konstruksi persamaan dan prediksi</td><td>15'</td></tr>
+              <tr><td><strong>Contradict Adidactic</strong></td><td>Step-by-step + <em>worked examples</em> + tabel bantuan terstruktur</td><td>Eksplorasi terpandu + <em>metacognitive prompting</em> + <em>schema building</em></td><td>Eksplorasi mandiri + <em>fading support</em> + <em>independent problem posing</em></td><td>30'</td></tr>
+              <tr><td><strong>Anonymous Gallery</strong></td><td>Rotasi galeri tanpa identitas, observasi kombinasi valid</td><td>Observasi pola dan strategi hemat</td><td>Evaluasi kritis strategi maksimal item</td><td>20'</td></tr>
+              <tr><td><strong>Lock-In</strong></td><td>Definisi sederhana + template model matematis</td><td>Koneksi konseptual, karakteristik daerah layak</td><td>Analisis matematis, <em>bridging</em> ke program linear</td><td>20'</td></tr>
+              <tr><td><strong>Extended</strong></td><td>Tabel basket terbantu (min. 3 kombinasi)</td><td>Pendekatan sistematis dengan <em>reasoning</em></td><td>Strategi mandiri (pola, maks 15 poin)</td><td>5'</td></tr>
+            </tbody>
+          </table>
+          <div class="callout">
+            <span class="callout-title">Soal Transfer</span>
+            <p style="margin: 0; font-size: 11px;">"Tepat 15 poin dengan tembakan 2 poin dan 3 poin." Quitter dengan tabel; Camper dengan <em>reasoning</em>; Climber dengan eksplorasi pola lanjutan.</p>
+          </div>
+        </div>
+        <div class="page-footer"><span class="ornament"></span>10<span class="ornament"></span></div>
+      </div>
+    </div>
+
+    <!-- LEAF 8 : SD2 Design + ADP + SCALE -->
+    <div class="leaf" data-leaf="8">
+      <div class="page front">
+        <div class="page-inner">
+          <div class="eyebrow">DDH · Situasi Didaktis 2</div>
+          <h3 class="section">SD2 — Representasi Grafis</h3>
+          <p class="lead">Konteks: <strong>Usaha Fotokopi Pak Budi</strong> — biaya tetap Rp 500.000, biaya/lembar Rp 100, harga jual Rp 200. Model y = 100x − 500.000.</p>
+          <h4 class="sub">Komponen Desain</h4>
+          <table>
+            <thead><tr><th>Komponen</th><th>Deskripsi</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Variabel</strong></td><td>x = jumlah lembar fotokopi · y = keuntungan/kerugian (rupiah)</td></tr>
+              <tr><td><strong>Persamaan Kunci</strong></td><td>y = 100x − 500.000 (fungsi keuntungan)</td></tr>
+              <tr><td><strong>Titik Impas</strong></td><td>x = 5.000 lembar (y = 0) — interpretasi <em>break-even</em> bisnis</td></tr>
+              <tr><td><strong>Multi-Kuadran</strong></td><td>Daerah <span style="color: var(--emerald-deep);">HIJAU</span> (untung, y ≥ 0) dan <span style="color: var(--maroon);">MERAH</span> (rugi, y &lt; 0)</td></tr>
+            </tbody>
+          </table>
+          <h4 class="sub">Antisipasi Didaktis Pedagogis (ADP)</h4>
+          <div class="callout maroon">
+            <span class="callout-title">Quitter — Scaffolding Visual-Konkret</span>
+            <p style="margin: 0; font-size: 11px;">Latihan tanda +/− dalam konteks · <em>worked example</em> step-by-step · tabel pencatatan sistematis · kode warna hijau-merah · dukungan emosional.</p>
+          </div>
+          <div class="callout">
+            <span class="callout-title">Camper — Scaffolding Interpretatif</span>
+            <p style="margin: 0; font-size: 11px;">Petunjuk reflektif: <em>"Apa arti titik ini dalam konteks bisnis?"</em> · analisis data keuangan · model matematis dengan penemuan terpandu · panduan verifikasi.</p>
+          </div>
+          <div class="callout emerald">
+            <span class="callout-title">Climber — Scaffolding Analitis</span>
+            <p style="margin: 0; font-size: 11px;">Investigasi terbuka multi-skenario bisnis · perbandingan multi-usaha (fotokopi, minuman, warung) · perumusan masalah mandiri · sistem multi-kendala.</p>
+          </div>
+        </div>
+        <div class="page-footer"><span class="ornament"></span>11<span class="ornament"></span></div>
+      </div>
+      <div class="page back">
+        <div class="page-inner">
+          <div class="eyebrow">SD2 · Lintasan SCALE</div>
+          <h3 class="section">Implementasi 5 Fase — 90 Menit</h3>
+          <table>
+            <thead><tr><th>Fase</th><th>Quitter</th><th>Camper</th><th>Climber</th><th>Durasi</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Set Up Goals</strong></td><td>Latihan cepat tanda +/− (untung=+, rugi=−)</td><td>Analisis data keuangan toko kelontong</td><td>Investigasi struktur biaya tetap dan variabel</td><td>15'</td></tr>
+              <tr><td><strong>Contradict Adidactic</strong></td><td>Step-by-step + <em>worked example</em> + tabel + kode warna</td><td>Penemuan terpandu model y=100x−500.000 + analisis kasus khusus</td><td>Eksplorasi mandiri + perbandingan 3 usaha</td><td>30'</td></tr>
+              <tr><td><strong>Anonymous Gallery</strong></td><td>Akurasi <em>plotting</em></td><td>Interpretasi kontekstual</td><td>Strategi pewarnaan daerah</td><td>15'</td></tr>
+              <tr><td><strong>Lock-In</strong></td><td>Plot titik &amp; kuadran I-IV</td><td>Tabel ↔ grafik ↔ makna ekonomis</td><td>Karakteristik fungsi linear &amp; implikasi bisnis</td><td>25'</td></tr>
+              <tr><td><strong>Extended</strong></td><td>Masalah serupa angka sederhana</td><td>Variasi struktur biaya</td><td>Perbandingan 2+ usaha, keputusan optimal</td><td>5'</td></tr>
+            </tbody>
+          </table>
+          <div class="callout emerald">
+            <span class="callout-title">Progresivitas Representasi 4 Tahap</span>
+            <p style="margin: 0; font-size: 11px;"><strong>Kontekstual</strong> (situasi bisnis) → <strong>Numerik</strong> (tabel nilai) → <strong>Aljabar</strong> (rumus y = 100x − 500.000) → <strong>Grafis</strong> (plot multi-kuadran). Transisi sistematis ini memfasilitasi pemahaman multi-representasi.</p>
+          </div>
+        </div>
+        <div class="page-footer"><span class="ornament"></span>12<span class="ornament"></span></div>
+      </div>
+    </div>
+
+    <!-- LEAF 9 : SD3 Design + ADP + SCALE -->
+    <div class="leaf" data-leaf="9">
+      <div class="page front">
+        <div class="page-inner">
+          <div class="eyebrow">DDH · Situasi Didaktis 3</div>
+          <h3 class="section">SD3 — Klasifikasi Daerah Penyelesaian</h3>
+          <p class="lead">Konteks: <strong>Perencanaan Kegiatan Sekolah</strong> — tiga rencana yang menghasilkan tiga jenis daerah berbeda.</p>
+          <h4 class="sub">Tiga Skenario Konteks</h4>
+          <table>
+            <thead><tr><th>Rencana</th><th>Konteks</th><th>Hasil</th></tr></thead>
+            <tbody>
+              <tr><td><strong>A</strong></td><td>Liburan: uang Rp 500.000, biaya/teman Rp 50.000, maks 3 hari, min 2 teman + 1 hari</td><td>Daerah <strong style="color:var(--emerald-deep);">Terbatas</strong></td></tr>
+              <tr><td><strong>B</strong></td><td>Kursus daring: target min 5 jam/minggu, Mat ≥ 1 jam, B.Inggris ≥ 1 jam, tidak ada batas maks</td><td>Daerah <strong style="color:var(--gold-deep);">Tak Terbatas</strong></td></tr>
+              <tr><td><strong>C</strong></td><td>Proyek: waktu 8 jam, Tugas A min 5 jam, Tugas B min 4 jam (5 + 4 = 9 &gt; 8)</td><td>Daerah <strong style="color:var(--maroon);">Kosong</strong></td></tr>
+            </tbody>
+          </table>
+          <h4 class="sub">Antisipasi Didaktis Pedagogis (ADP)</h4>
+          <div class="callout maroon">
+            <span class="callout-title">Quitter — Scaffolding Visual-Konkret</span>
+            <p style="margin: 0; font-size: 11px;"><em>Checklist</em> visual "Ada Maks? Ada Min?" · latihan prasyarat operasi negatif (3 soal) · contoh konkret per jenis · rangkuman ciri utama mudah diingat.</p>
+          </div>
+          <div class="callout">
+            <span class="callout-title">Camper — Scaffolding Prosedural-Sistematis</span>
+            <p style="margin: 0; font-size: 11px;"><strong>Protokol 4 Langkah</strong>: Identifikasi → Tabel batasan → Cek konsistensi → Kesimpulan. Bimbingan justifikasi "karena…" untuk setiap penentuan jenis.</p>
+          </div>
+          <div class="callout emerald">
+            <span class="callout-title">Climber — Scaffolding Eksplorasi-Mendalam</span>
+            <p style="margin: 0; font-size: 11px;">Analisis sensitivitas: <em>"Bagaimana jika batasan diubah?"</em> · pembuktian informal titik sudut · kasus patologis · investigasi sistem kompleks.</p>
+          </div>
+        </div>
+        <div class="page-footer"><span class="ornament"></span>13<span class="ornament"></span></div>
+      </div>
+      <div class="page back">
+        <div class="page-inner">
+          <div class="eyebrow">SD3 · Lintasan SCALE</div>
+          <h3 class="section">Implementasi 5 Fase — 90 Menit</h3>
+          <table>
+            <thead><tr><th>Fase</th><th>Quitter</th><th>Camper</th><th>Climber</th><th>Durasi</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Set Up Goals</strong></td><td>Substitusi sederhana, diskusi 3 rencana</td><td>Analisis "mengapa tanda berubah" · prediksi jenis daerah</td><td>Investigasi cepat operasi negatif ↔ orientasi pertidaksamaan</td><td>15'</td></tr>
+              <tr><td><strong>Contradict Adidactic</strong></td><td><em>Checklist</em> "Maks? Min?" · contoh konkret · rangkuman ciri</td><td>Protokol 4 Langkah dengan justifikasi "karena…"</td><td>Analisis sensitivitas · pembuktian informal · kasus patologis</td><td>30'</td></tr>
+              <tr><td><strong>Anonymous Gallery</strong></td><td>Strategi identifikasi</td><td>Akurasi klasifikasi</td><td>Kualitas justifikasi logis</td><td>20'</td></tr>
+              <tr><td><strong>Lock-In</strong></td><td>Kriteria sederhana + contoh visual</td><td>Analisis batasan ↔ geometri + verifikasi</td><td>Kondisi batas, kasus patologis, koneksi optimasi</td><td>15'</td></tr>
+              <tr><td><strong>Extended</strong></td><td>Masalah + <em>checklist</em></td><td>Variasi kendala, adaptasi protokol</td><td>Sistem multi-batasan komprehensif</td><td>10'</td></tr>
+            </tbody>
+          </table>
+          <div class="callout maroon">
+            <span class="callout-title">Kriteria Identifikasi Cepat</span>
+            <p style="margin: 0; font-size: 11px;"><strong>Terbatas:</strong> ada Maks DAN Min · <strong>Tak Terbatas:</strong> hanya Maks ATAU Min · <strong>Kosong:</strong> Σ(minimal) &gt; maksimal (kontradiksi).</p>
+          </div>
+        </div>
+        <div class="page-footer"><span class="ornament"></span>14<span class="ornament"></span></div>
+      </div>
+    </div>
+
+    <!-- LEAF 10 : SD4 Design + ADP + SCALE -->
+    <div class="leaf" data-leaf="10">
+      <div class="page front">
+        <div class="page-inner">
+          <div class="eyebrow">DDH · Situasi Didaktis 4</div>
+          <h3 class="section">SD4 — Integrasi Optimasi</h3>
+          <p class="lead">Konteks: <strong>Toko Roti "Berkah Rezeki"</strong> — modal Rp 50.000, waktu 6 jam, Roti Tawar (modal Rp 5.000, untung Rp 6.000), Roti Manis (modal Rp 8.000, untung Rp 7.000), min 1 loyang/jenis.</p>
+          <h4 class="sub">Sistem Kendala</h4>
+          <table>
+            <thead><tr><th>Kendala</th><th>Pertidaksamaan</th></tr></thead>
+            <tbody>
+              <tr><td>Modal</td><td>5000x + 8000y ≤ 50.000</td></tr>
+              <tr><td>Waktu</td><td>0,5x + y ≤ 6</td></tr>
+              <tr><td>Minimal</td><td>x ≥ 1, y ≥ 1</td></tr>
+              <tr><td>Non-negatif</td><td>x, y ≥ 0</td></tr>
+            </tbody>
+          </table>
+          <h4 class="sub">Metode Titik Sudut — 5 Langkah</h4>
+          <div class="callout emerald">
+            <span class="callout-title">Algoritma Sistematis</span>
+            <p style="margin: 0; font-size: 11px;">(1) Gambar daerah layak · (2) Tentukan titik-titik sudut · (3) Hitung Z = 6000x + 7000y di setiap titik · (4) Pilih nilai maksimal · (5) Validasi <em>kepraktisan</em> solusi (<em>sense-making</em> bilangan bulat).</p>
+          </div>
+          <h4 class="sub">Bentuk Asesmen Berdiferensiasi</h4>
+          <table>
+            <thead><tr><th>Profil</th><th>Bentuk Asesmen</th></tr></thead>
+            <tbody>
+              <tr><td><strong style="color:var(--maroon);">Quitter</strong></td><td><strong>Lisan</strong> — presentasi informal dengan dukungan visual</td></tr>
+              <tr><td><strong style="color:var(--gold-deep);">Camper</strong></td><td><strong>Tertulis</strong> — laporan terstruktur dengan analisis &amp; <em>reasoning</em> bisnis</td></tr>
+              <tr><td><strong style="color:var(--emerald-deep);">Climber</strong></td><td><strong>Portofolio</strong> — analisis komprehensif dengan eksplorasi mandiri &amp; pembuktian</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="page-footer"><span class="ornament"></span>15<span class="ornament"></span></div>
+      </div>
+      <div class="page back">
+        <div class="page-inner">
+          <div class="eyebrow">SD4 · Lintasan SCALE</div>
+          <h3 class="section">Implementasi 5 Fase — 90 Menit</h3>
+          <table>
+            <thead><tr><th>Fase</th><th>Quitter</th><th>Camper</th><th>Climber</th><th>Durasi</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Set Up Goals</strong></td><td>Demonstrasi konkret + simulasi sederhana</td><td>Diskusi terpandu komponen kendala bisnis</td><td>Analisis cepat struktur masalah optimasi</td><td>10'</td></tr>
+              <tr><td><strong>Contradict Adidactic</strong></td><td>Template terstruktur · daftar periksa visual · contoh substitusi · bantuan non-integer</td><td>Multi-representasi (model→grafik→tabel) · pertanyaan reflektif</td><td>Eksplorasi mandiri · analisis sensitivitas · multi-kriteria</td><td>40'</td></tr>
+              <tr><td><strong>Anonymous Gallery</strong></td><td>Strategi solusi non-integer</td><td>Evaluasi <em>sense-making</em> kontekstual</td><td>Diskusi <em>binding constraint</em> &amp; bilangan bulat</td><td>15'</td></tr>
+              <tr><td><strong>Lock-In</strong></td><td>Pemahaman dasar + bilangan bulat terdekat</td><td>Koneksi representasi-optimasi formal</td><td>Teorema titik sudut, <em>binding constraint</em></td><td>15'</td></tr>
+              <tr><td><strong>Extended</strong></td><td>Masalah sederhana + panduan terstruktur</td><td>Variasi kendala + justifikasi praktis</td><td>3 produk + multi-kriteria + analisis sensitivitas</td><td>10'</td></tr>
+            </tbody>
+          </table>
+          <div class="callout">
+            <span class="callout-title">Aktivitas Inti Contradict Adidactic (40')</span>
+            <p style="margin: 0; font-size: 11px;">5 sub-aktivitas: (1) Buat model — 8' · (2) Gambar daerah — 12' · (3) Titik sudut — 10' · (4) Hitung Z — 6' · (5) Refleksi <em>sense-making</em> — 4'.</p>
+          </div>
+        </div>
+        <div class="page-footer"><span class="ornament"></span>16<span class="ornament"></span></div>
+      </div>
+    </div>
+
+    <!-- LEAF 11 : Sintesis + Kontribusi Inovatif -->
+    <div class="leaf" data-leaf="11">
+      <div class="page front">
+        <div class="page-inner">
+          <div class="eyebrow">Sintesis DDH</div>
+          <h3 class="section">Matriks Integrasi Lintas Situasi Didaktis</h3>
+          <p>Empat SD membentuk progresi yang saling membangun — dari konkret ke integratif.</p>
+          <table>
+            <thead><tr><th>Aspek</th><th>SD1</th><th>SD2</th><th>SD3</th><th>SD4</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Fokus</strong></td><td>Konsep dasar</td><td>Representasi</td><td>Klasifikasi</td><td>Aplikasi</td></tr>
+              <tr><td><strong>Konteks</strong></td><td>Familiar (kantin)</td><td>Bisnis sederhana</td><td>Perencanaan</td><td>Kewirausahaan</td></tr>
+              <tr><td><strong>Representasi</strong></td><td>Tabel, enumerasi</td><td>Tabel + grafik + aljabar</td><td>Analisis batasan</td><td>Integrasi penuh</td></tr>
+              <tr><td><strong>Quitter</strong></td><td>Worked examples</td><td>Kode warna</td><td><em>Checklist</em> visual</td><td>Template terstruktur</td></tr>
+              <tr><td><strong>Camper</strong></td><td>Pertanyaan metakognitif</td><td>Bridging interpretatif</td><td>Protokol 4 Langkah</td><td>Multi-representasi</td></tr>
+              <tr><td><strong>Climber</strong></td><td>Investigasi terbuka</td><td>Multi-usaha</td><td>Sensitivitas + pembuktian</td><td>Multi-kriteria</td></tr>
+            </tbody>
+          </table>
+          <div class="callout emerald">
+            <span class="callout-title">Progresivitas Pembelajaran</span>
+            <p style="margin: 0; font-size: 11px;">Dari <strong>konsep dasar</strong> → <strong>representasi</strong> → <strong>klasifikasi</strong> → <strong>aplikasi kompleks</strong>. Konteks: dari <em>familiar</em> → bisnis → perencanaan → kewirausahaan. <em>Scaffolding</em>: dari intensif → terstruktur → sistematis → terintegrasi.</p>
+          </div>
+        </div>
+        <div class="page-footer"><span class="ornament"></span>17<span class="ornament"></span></div>
+      </div>
+      <div class="page back">
+        <div class="page-inner">
+          <div class="eyebrow">Kontribusi Inovatif</div>
+          <h3 class="section">Sepuluh Kontribusi DDH</h3>
+          <p>DDH berbasis AQ untuk SPLTDV memberikan kontribusi pada level teoretis dan praktis.</p>
+          <table>
+            <thead><tr><th>Dimensi</th><th>Inovasi</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Integrasi Teoretis</strong></td><td>Memadukan AQ (Stoltz) dengan Didaktis Matematika (Brousseau) dan RME (Freudenthal)</td></tr>
+              <tr><td><strong>Scaffolding Diferensiasi</strong></td><td>Tiga jenis: Prosedural (Q), Metakognitif (C), Strategis (Cl) — memperkaya teori Vygotsky</td></tr>
+              <tr><td><strong>Metode SCALE Modifikasi</strong></td><td>Adaptasi SCALE dengan responsivitas AQ di setiap fase</td></tr>
+              <tr><td><strong>Konteks Bermakna Bertingkat</strong></td><td>Progresivitas: kantin → fotokopi → perencanaan → toko roti</td></tr>
+              <tr><td><strong>Asesmen Berdiferensiasi</strong></td><td>Lisan (Q), Tertulis (C), Portofolio (Cl) — adil &amp; mengakomodasi kekuatan</td></tr>
+              <tr><td><strong>Anonymous Gallery</strong></td><td>Berbagi tanpa identitas — keamanan psikologis bagi Quitter</td></tr>
+              <tr><td><strong>Progresivitas Representasi</strong></td><td>Kontekstual → Numerik → Aljabar → Grafis (SD2)</td></tr>
+              <tr><td><strong>Klasifikasi Topologi</strong></td><td>3 jenis daerah dengan kriteria identifikasi cepat (SD3)</td></tr>
+              <tr><td><strong>Sense-Making Solusi</strong></td><td>Adaptasi solusi non-integer ke konteks praktis (loyang)</td></tr>
+              <tr><td><strong>Metode Titik Sudut</strong></td><td>Demokratisasi akses ke optimasi linear untuk SMA</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="page-footer"><span class="ornament"></span>18<span class="ornament"></span></div>
+      </div>
+    </div>
+
+    <!-- LEAF 12 : PART II divider + Pendahuluan -->
+    <div class="leaf" data-leaf="12">
+      <div class="page front">
+        <div class="page-inner">
+          <div class="chapter-divider">
+            <div class="roman">II</div>
+            <div class="label">Bagian Kedua</div>
+            <h1>Desain Didaktis<br/>Empiris</h1>
+            <div class="ornament-rule"><span class="line"></span><span class="glyph">❖</span><span class="line"></span></div>
+            <p class="summary">Refinasi DDH setelah analisis metapedadidaktik dan retrospektif — siap implementasi dengan <em>+16 ADP baru</em>, formalisasi alat bantu, Protokol 4 Langkah, dan panduan Desmos.</p>
+          </div>
+        </div>
+        <div class="page-footer"><span class="ornament"></span>19<span class="ornament"></span></div>
+      </div>
+      <div class="page back">
+        <div class="page-inner">
+          <div class="eyebrow">Pendahuluan DDE</div>
+          <h3 class="section">Tujuan &amp; Komponen Inti</h3>
+          <p>DDE merupakan hasil penyempurnaan DDH yang telah diimplementasikan dan dianalisis melalui dua tahap: <strong>Analisis Metapedadidaktik</strong> (selama proses) dan <strong>Analisis Retrospektif</strong> (setelah implementasi). Implementasi melibatkan tiga subjek representatif: <em>MZ</em> (Quitter), <em>NF</em> (Camper), <em>F</em> (Climber).</p>
+          <h4 class="sub">Komponen DDE</h4>
+          <table>
+            <thead><tr><th>No</th><th>Komponen</th><th>Deskripsi Singkat</th></tr></thead>
+            <tbody>
+              <tr><td>1</td><td><strong>Struktur 4 SD</strong></td><td>Konsep Dasar · Representasi · Klasifikasi · Optimasi</td></tr>
+              <tr><td>2</td><td><strong>Metode SCALE 5 Fase</strong></td><td><em>Set up · Contradict · Anonymous · Lock-In · Extended</em></td></tr>
+              <tr><td>3</td><td><strong>18 Learning Obstacles</strong></td><td>6 dimensi × 3 profil AQ</td></tr>
+              <tr><td>4</td><td><strong>Scaffolding 3 Jenis</strong></td><td>Prosedural · Metakognitif · Strategis</td></tr>
+              <tr><td>5</td><td><strong>34 ADP</strong></td><td>18 ADP asli (DDH) + 16 ADP baru (empiris)</td></tr>
+              <tr><td>6</td><td><strong>Konteks Autentik</strong></td><td>Kantin · Fotokopi · Perencanaan · Toko Roti</td></tr>
+              <tr><td>7</td><td><strong>Alat Bantu Terformalisasi</strong></td><td>Kode Warna · Stabilo · Protokol 4 Langkah · Tabel Jembatan</td></tr>
+              <tr><td>8</td><td><strong>Evaluasi Berjenjang</strong></td><td>30 soal (10 per profil), 70 menit</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="page-footer"><span class="ornament"></span>20<span class="ornament"></span></div>
+      </div>
+    </div>
+
+    <!-- LEAF 13 : Analisis Metapedadidaktik -->
+    <div class="leaf" data-leaf="13">
+      <div class="page front">
+        <div class="page-inner">
+          <div class="eyebrow">Analisis Metapedadidaktik</div>
+          <h3 class="section">Temuan Utama per Situasi Didaktis</h3>
+          <p>Analisis metapedadidaktik menggunakan kerangka <em>Hubungan Didaktis</em> (HD), <em>Hubungan Pedagogis</em> (HP), dan <em>Antisipasi Didaktis Pedagogis</em> (ADP).</p>
+          <table>
+            <thead><tr><th>SD</th><th>Temuan Utama</th><th>LO Teratasi</th></tr></thead>
+            <tbody>
+              <tr><td><strong>SD1</strong></td><td>Konteks familiar menurunkan kecemasan awal · <em>worked example</em> efektif untuk Quitter · pertanyaan "mengapa" memicu refleksi Camper · pertanyaan perluasan menjaga keterlibatan Climber</td><td>LO-01, 02, 03, 07, 08, 13<br/>(Substansial)</td></tr>
+              <tr><td><strong>SD2</strong></td><td><strong>Kode warna grafis</strong> (Hijau/Merah) muncul sebagai temuan empiris · <strong>"Tabel sebagai Jembatan"</strong> efektif untuk transisi · multi-kuadran perlu <em>scaffolding</em> bertahap</td><td>LO-02, 04, 08, 10, 14<br/>(Substansial)</td></tr>
+              <tr><td><strong>SD3</strong></td><td><strong>Stabilo 3 warna</strong> (inisiatif siswa) sangat efektif · <strong>Protokol 4 Langkah</strong> efektif untuk Camper · <em>peer teaching</em> spontan dalam Anonymous Gallery</td><td>LO-05, 09, 11, 15, 16, 17<br/>(Resolusi Kuat)</td></tr>
+              <tr><td><strong>SD4</strong></td><td>Quitter mandiri dengan <em>checklist</em> · Camper multi-strategi spontan (Desmos + aljabar) · Climber menemukan <strong>binding constraints</strong> · <em>productive struggle</em> efektif</td><td>LO-06, 12, 18<br/>(Substansial-Kuat)</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="page-footer"><span class="ornament"></span>21<span class="ornament"></span></div>
+      </div>
+      <div class="page back">
+        <div class="page-inner">
+          <div class="eyebrow">Transformasi Siswa</div>
+          <h3 class="section">Perjalanan SD1 → SD4</h3>
+          <p>Tiga subjek representatif menunjukkan transformasi yang berbeda namun semua positif — bukti efektivitas <em>diferensiasi konvergen</em>.</p>
+          <div class="callout maroon">
+            <span class="callout-title">MZ (Quitter)</span>
+            <p style="margin: 0; font-size: 11px;"><strong>Awal (SD1):</strong> Ketergantungan <em>scaffolding</em> + kecemasan matematis<br/><strong>Akhir (SD4):</strong> Kemandirian penuh dengan <em>checklist</em> terstruktur</p>
+            <p style="margin: 8px 0 0 0; font-size: 11px; font-style: italic; color: var(--ink-soft);">"Belajar naik sepeda: dulu butuh roda bantu, sekarang bisa mandiri."</p>
+          </div>
+          <div class="callout">
+            <span class="callout-title">NF (Camper)</span>
+            <p style="margin: 0; font-size: 11px;"><strong>Awal (SD1):</strong> Pemahaman prosedural tanpa justifikasi<br/><strong>Akhir (SD4):</strong> <em>Inquiry mindset</em> + multi-strategi + verifikasi mandiri</p>
+            <p style="margin: 8px 0 0 0; font-size: 11px; font-style: italic; color: var(--ink-soft);">"Setiap langkah harus punya alasan, satu cara mungkin salah, dua cara memberikan keyakinan."</p>
+          </div>
+          <div class="callout emerald">
+            <span class="callout-title">F (Climber)</span>
+            <p style="margin: 0; font-size: 11px;"><strong>Awal (SD1):</strong> Penyelesaian cepat tapi dangkal<br/><strong>Akhir (SD4):</strong> Berpikir strategis + pemahaman struktur masalah optimasi</p>
+            <p style="margin: 8px 0 0 0; font-size: 11px; font-style: italic; color: var(--ink-soft);">"Optimasi adalah berpikir strategis, bukan hanya matematika."</p>
+          </div>
+        </div>
+        <div class="page-footer"><span class="ornament"></span>22<span class="ornament"></span></div>
+      </div>
+    </div>
+
+    <!-- LEAF 14 : Analisis Retrospektif -->
+    <div class="leaf" data-leaf="14">
+      <div class="page front">
+        <div class="page-inner">
+          <div class="eyebrow">Analisis Retrospektif</div>
+          <h3 class="section">Komponen DDH yang Terkonfirmasi Efektif</h3>
+          <p>Berdasarkan implementasi keempat SD, komponen DDH berikut terbukti efektif dan dipertahankan utuh dalam DDE tanpa modifikasi.</p>
+          <table>
+            <thead><tr><th>Komponen</th><th>Bukti Empiris</th></tr></thead>
+            <tbody>
+              <tr><td><strong>4 Situasi Didaktis Progresif</strong></td><td>Progresivitas SD1→SD4 membangun pemahaman bertahap; <strong>14 dari 18 LO</strong> berhasil diresolusi</td></tr>
+              <tr><td><strong>Metode SCALE 5 Fase</strong></td><td>Lima fase terimplementasi optimal; Anonymous Gallery sangat efektif</td></tr>
+              <tr><td><strong>18 Learning Obstacles</strong></td><td>Terkonfirmasi muncul dan berhasil diresolusi sebagian besar</td></tr>
+              <tr><td><strong>Scaffolding 3 Jenis</strong></td><td>Prosedural (Q), Metakognitif (C), Strategis (Cl) tervalidasi</td></tr>
+              <tr><td><strong>Konteks Autentik</strong></td><td>Kantin, Fotokopi, Perencanaan, Toko Roti — semua relevan &amp; memotivasi</td></tr>
+              <tr><td><strong>Prinsip Fading</strong></td><td>Transformasi kemandirian terbukti dari SD1 ke SD4</td></tr>
+            </tbody>
+          </table>
+          <div class="callout">
+            <span class="callout-title">Prinsip Revisi DDE</span>
+            <p style="margin: 0; font-size: 11px;">Revisi minimal namun substansial — hanya mengubah komponen yang memerlukan penyesuaian berdasarkan bukti empiris. Komponen yang efektif <strong>tidak diutak-atik</strong>.</p>
+          </div>
+        </div>
+        <div class="page-footer"><span class="ornament"></span>23<span class="ornament"></span></div>
+      </div>
+      <div class="page back">
+        <div class="page-inner">
+          <div class="eyebrow">Sembilan Revisi DDH → DDE</div>
+          <h3 class="section">Penyesuaian Berdasarkan Bukti Empiris</h3>
+          <table>
+            <thead><tr><th>No</th><th>Aspek</th><th>DDH</th><th>DDE (Revisi)</th></tr></thead>
+            <tbody>
+              <tr><td>1</td><td>ADP</td><td>Prediksi teoretis</td><td><strong>+16 ADP baru</strong> dari respons aktual</td></tr>
+              <tr><td>2</td><td>Kode Warna Grafis</td><td>Tidak spesifik</td><td><strong>Wajib:</strong> Hijau (Valid), Merah (Tidak)</td></tr>
+              <tr><td>3</td><td>Stabilo 3 Warna</td><td>Tidak ada</td><td><strong>Formalisasi:</strong> Hijau / Biru / Merah</td></tr>
+              <tr><td>4</td><td>Protokol 4 Langkah</td><td>Tidak ada</td><td><strong>Formalisasi</strong> untuk Camper di SD3</td></tr>
+              <tr><td>5</td><td>"Tabel sebagai Jembatan"</td><td>Implisit</td><td><strong>Eksplisit</strong> sebagai strategi <em>bridging</em></td></tr>
+              <tr><td>6</td><td>Panduan Desmos</td><td>Opsional</td><td><strong>Eksplisit</strong> untuk Climber SD4</td></tr>
+              <tr><td>7</td><td><em>Binding Constraints</em></td><td>Tidak ada</td><td><strong>Materi pengayaan</strong> Climber</td></tr>
+              <tr><td>8</td><td><em>Peer Teaching</em></td><td>Tidak terstruktur</td><td><strong>Terstruktur</strong> dalam Anonymous Gallery</td></tr>
+              <tr><td>9</td><td><em>Productive Struggle</em></td><td>Tidak ada</td><td><strong>Desain eksplisit</strong> untuk <em>discovery</em> SD4</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="page-footer"><span class="ornament"></span>24<span class="ornament"></span></div>
+      </div>
+    </div>
+
+    <!-- LEAF 15 : 16 ADP Baru -->
+    <div class="leaf" data-leaf="15">
+      <div class="page front">
+        <div class="page-inner">
+          <div class="eyebrow">ADP Baru — Empat SD</div>
+          <h3 class="section">16 Antisipasi Pedagogis dari Temuan Empiris</h3>
+          <p>Respons siswa yang tidak terantisipasi dalam DDH, kini menjadi bagian formal DDE.</p>
+          <h4 class="sub">SD1 — Konsep Dasar</h4>
+          <div class="callout maroon">
+            <span class="callout-title">Quitter</span>
+            <p style="margin: 0; font-size: 11px;">→ <em>"Coba dulu langkah 1–2, baru minta contoh tambahan jika stuck"</em><br/>→ <em>"Hasil berbeda tidak berarti salah, ada banyak jawaban benar"</em></p>
+          </div>
+          <div class="callout">
+            <span class="callout-title">Camper</span>
+            <p style="margin: 0; font-size: 11px;">→ <em>"Bisakah kamu temukan POLA dari kombinasi-kombinasi valid ini?"</em></p>
+          </div>
+          <div class="callout emerald">
+            <span class="callout-title">Climber</span>
+            <p style="margin: 0; font-size: 11px;">→ <em>"Ide bagus! Sekarang buktikan dengan minimal 3 contoh berbeda"</em></p>
+          </div>
+          <h4 class="sub">SD2 — Representasi Grafis</h4>
+          <div class="callout maroon">
+            <span class="callout-title">Quitter</span>
+            <p style="margin: 0; font-size: 11px;">→ Sediakan <strong>kertas berpetak dengan skala sudah ditentukan</strong></p>
+          </div>
+          <div class="callout">
+            <span class="callout-title">Camper</span>
+            <p style="margin: 0; font-size: 11px;">→ <em>"Jelaskan KONEKSI antara tabelmu dan grafikmu"</em></p>
+          </div>
+          <div class="callout emerald">
+            <span class="callout-title">Climber</span>
+            <p style="margin: 0; font-size: 11px;">→ <em>"Faktor apa saja yang perlu dipertimbangkan dalam memilih usaha?"</em></p>
+          </div>
+        </div>
+        <div class="page-footer"><span class="ornament"></span>25<span class="ornament"></span></div>
+      </div>
+      <div class="page back">
+        <div class="page-inner">
+          <div class="eyebrow">ADP Baru · SD3 &amp; SD4</div>
+          <h3 class="section">Lanjutan: Tujuh ADP Berikutnya</h3>
+          <h4 class="sub">SD3 — Klasifikasi Daerah</h4>
+          <div class="callout maroon">
+            <span class="callout-title">Quitter</span>
+            <p style="margin: 0; font-size: 11px;">→ <strong>Adopsi sebagai standar:</strong> Hijau (Terbatas), Biru (Tak Terbatas), Merah (Kosong)</p>
+          </div>
+          <div class="callout">
+            <span class="callout-title">Camper</span>
+            <p style="margin: 0; font-size: 11px;">→ Berikan <strong>ruang dalam Anonymous Gallery</strong> untuk menjelaskan strategi protokol</p>
+          </div>
+          <div class="callout emerald">
+            <span class="callout-title">Climber</span>
+            <p style="margin: 0; font-size: 11px;">→ <em>"Jika hanya bisa mengubah satu batasan, mana paling berdampak?"</em></p>
+          </div>
+          <h4 class="sub">SD4 — Integrasi Optimasi</h4>
+          <div class="callout maroon">
+            <span class="callout-title">Quitter</span>
+            <p style="margin: 0; font-size: 11px;">→ Berikan <strong>afirmasi: "Kamu sudah mandiri!"</strong> — rayakan transformasi</p>
+          </div>
+          <div class="callout">
+            <span class="callout-title">Camper</span>
+            <p style="margin: 0; font-size: 11px;">→ <strong>Jangan koreksi langsung!</strong> Biarkan siswa menemukan sendiri ketidaklayakan solusi (<em>productive struggle</em>)</p>
+          </div>
+          <div class="callout emerald">
+            <span class="callout-title">Climber</span>
+            <p style="margin: 0; font-size: 11px;">→ <em>"Batasan mana yang jika diubah akan mengubah solusi optimal?"</em> (binding constraints)</p>
+          </div>
+        </div>
+        <div class="page-footer"><span class="ornament"></span>26<span class="ornament"></span></div>
+      </div>
+    </div>
+
+    <!-- LEAF 16 : Pemetaan 18 LO Lengkap -->
+    <div class="leaf" data-leaf="16">
+      <div class="page front">
+        <div class="page-inner">
+          <div class="eyebrow">DDE · Pemetaan LO</div>
+          <h3 class="section">18 Learning Obstacles &amp; Target SD</h3>
+          <p>Pemetaan lengkap sebagai panduan implementasi — setiap LO terhubung dengan SD spesifik tempat ia akan diresolusi.</p>
+          <table>
+            <thead><tr><th>Kode</th><th>Profil</th><th>Dimensi</th><th>Hambatan</th><th>Target</th></tr></thead>
+            <tbody>
+              <tr><td><strong>LO-01</strong></td><td>Quitter</td><td>Epist.</td><td>Solusi persamaan vs pertidaksamaan</td><td>SD1</td></tr>
+              <tr><td><strong>LO-02</strong></td><td>Quitter</td><td>Didakt.</td><td>Ketergantungan <em>scaffolding</em></td><td>SD1, SD2</td></tr>
+              <tr><td><strong>LO-03</strong></td><td>Quitter</td><td>Psikol.</td><td>Kecemasan matematis</td><td>SD1–SD3</td></tr>
+              <tr><td><strong>LO-04</strong></td><td>Quitter</td><td>Konsep.</td><td>Interpretasi geometris daerah</td><td>SD2</td></tr>
+              <tr><td><strong>LO-05</strong></td><td>Quitter</td><td>Prosed.</td><td>Operasi bilangan negatif</td><td>SD3</td></tr>
+              <tr><td><strong>LO-06</strong></td><td>Quitter</td><td>Instr.</td><td>Integrasi mandiri konsep</td><td>SD4</td></tr>
+              <tr><td><strong>LO-07</strong></td><td>Camper</td><td>Epist.</td><td>Prosedur tanpa justifikasi</td><td>SD1</td></tr>
+              <tr><td><strong>LO-08</strong></td><td>Camper</td><td>Didakt.</td><td>Adaptasi variasi soal</td><td>SD1, SD2</td></tr>
+              <tr><td><strong>LO-09</strong></td><td>Camper</td><td>Psikol.</td><td>Kepuasan dengan hafalan</td><td>SD3</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="page-footer"><span class="ornament"></span>27<span class="ornament"></span></div>
+      </div>
+      <div class="page back">
+        <div class="page-inner">
+          <div class="eyebrow">DDE · Pemetaan LO (lanjutan)</div>
+          <h3 class="section">LO-10 hingga LO-18</h3>
+          <table>
+            <thead><tr><th>Kode</th><th>Profil</th><th>Dimensi</th><th>Hambatan</th><th>Target</th></tr></thead>
+            <tbody>
+              <tr><td><strong>LO-10</strong></td><td>Camper</td><td>Konsep.</td><td>Hubungan aljabar-grafis-konteks</td><td>SD2</td></tr>
+              <tr><td><strong>LO-11</strong></td><td>Camper</td><td>Prosed.</td><td>Aturan tanpa kondisi</td><td>SD3</td></tr>
+              <tr><td><strong>LO-12</strong></td><td>Camper</td><td>Instr.</td><td>Integrasi konsep kompleks</td><td>SD4</td></tr>
+              <tr><td><strong>LO-13</strong></td><td>Climber</td><td>Epist.</td><td>Tidak ada (perlu pengayaan)</td><td>SD1</td></tr>
+              <tr><td><strong>LO-14</strong></td><td>Climber</td><td>Didakt.</td><td>Kehilangan keterlibatan</td><td>SD1, SD2</td></tr>
+              <tr><td><strong>LO-15</strong></td><td>Climber</td><td>Psikol.</td><td>Tidak puas dengan prosedural</td><td>SD3</td></tr>
+              <tr><td><strong>LO-16</strong></td><td>Climber</td><td>Konsep.</td><td>Koneksi dengan konsep lain</td><td>SD3</td></tr>
+              <tr><td><strong>LO-17</strong></td><td>Climber</td><td>Prosed.</td><td>Eksplorasi lintas topik</td><td>SD3</td></tr>
+              <tr><td><strong>LO-18</strong></td><td>Climber</td><td>Instr.</td><td>Perangkat interaktif eksplorasi</td><td>SD4</td></tr>
+            </tbody>
+          </table>
+          <div class="callout emerald">
+            <span class="callout-title">Distribusi LO Lintas SD</span>
+            <p style="margin: 0; font-size: 11px;"><strong>SD1</strong>: 7 LO (Q1-3,7-8; Cl13-14) · <strong>SD2</strong>: 6 LO (Q2,4; C8,10; Cl14) · <strong>SD3</strong>: 7 LO (Q3,5; C9,11; Cl15-17) · <strong>SD4</strong>: 3 LO (Q6; C12; Cl18). Total 18, dengan beberapa LO ditargetkan di lebih dari satu SD.</p>
+          </div>
+        </div>
+        <div class="page-footer"><span class="ornament"></span>28<span class="ornament"></span></div>
+      </div>
+    </div>
+
+    <!-- LEAF 17 : DDE Siap Implementasi SD1 + SD2 -->
+    <div class="leaf" data-leaf="17">
+      <div class="page front">
+        <div class="page-inner">
+          <div class="eyebrow">DDE · Implementasi SD1</div>
+          <h3 class="section">Konsep Dasar — 88 Menit</h3>
+          <p class="lead"><strong>Konteks:</strong> Jajanan Kantin · <strong>Tujuan:</strong> Membedakan persamaan dan pertidaksamaan linear dua variabel.</p>
+          <table>
+            <thead><tr><th>Fase SCALE</th><th>Strategi Diferensiasi &amp; ADP</th><th>Target LO</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Set up Goals</strong> 15'</td><td>Q: Konteks familiar + validasi positif + <em>wait time</em> 10+ detik · C: Pertanyaan "mengapa" · Cl: Pertanyaan perluasan</td><td>LO-01, 02, 03, 07</td></tr>
+              <tr><td><strong>Contradict Adidactic</strong> 30'</td><td>Q: <em>Worked example</em> → terpandu → mandiri (<em>fading</em> 3 tahap) · C: Kerangka 4 langkah + "mengapa" · Cl: Minimal <em>scaffolding</em> + modifikasi batasan</td><td>LO-01, 02, 03, 07, 08, 13</td></tr>
+              <tr><td><strong>Anonymous Gallery</strong> 15'</td><td>Hasil tanpa nama (kode warna) · keliling memberi <em>feedback</em> · keanoniman menurunkan kecemasan</td><td>Keamanan psikologis</td></tr>
+              <tr><td><strong>Lock-In</strong> 15'</td><td>Urutan pemanggilan Q→C→Cl · ko-konstruksi tabel komparatif persamaan vs pertidaksamaan</td><td>Formalisasi</td></tr>
+              <tr><td><strong>Evaluate/Extended</strong> 13'</td><td>Soal transfer "Tepat 15 poin: 2/3 poin" · refleksi terstruktur per profil</td><td>Transfer berhasil</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="page-footer"><span class="ornament"></span>29<span class="ornament"></span></div>
+      </div>
+      <div class="page back">
+        <div class="page-inner">
+          <div class="eyebrow">DDE · Implementasi SD2</div>
+          <h3 class="section">Representasi Grafis — 90 Menit</h3>
+          <p class="lead"><strong>Konteks:</strong> Usaha Fotokopi Pak Budi · <strong>Tujuan:</strong> Representasi grafis multi-kuadran SPLTDV.</p>
+          <table>
+            <thead><tr><th>Fase SCALE</th><th>Strategi Diferensiasi &amp; ADP</th><th>Target LO</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Set up Goals</strong> 15'</td><td>Q: Latihan +/− · C: Tabel keuangan 6 bulan · Cl: Investigasi pola 3 usaha · ADP Baru: kertas berpetak skala untuk Q</td><td>LO-02, 04, 08, 10, 14</td></tr>
+              <tr><td><strong>Contradict Adidactic</strong> 30'</td><td>Q: 5 langkah eksplisit · C: <strong>Tabel sebagai Jembatan</strong> (Konteks→Tabel→Grafik→Interpretasi) · Cl: Komparatif 3 model + titik impas · <strong>Kode Warna WAJIB</strong>: Hijau valid, Merah tidak valid</td><td>LO-02, 04, 10, 14</td></tr>
+              <tr><td><strong>Anonymous Gallery</strong> 15'</td><td>Display grafik dengan kode warna · ADP Baru: "Jelaskan KONEKSI tabel-grafik" (Camper)</td><td>Multi-arah</td></tr>
+              <tr><td><strong>Lock-In</strong> 15'</td><td>Ko-konstruksi tabel: Kuadran → Posisi → Makna Bisnis · integrasi multi-representasi</td><td>Multi-kuadran</td></tr>
+              <tr><td><strong>Evaluate/Extended</strong> 15'</td><td>Soal transfer konteks bisnis baru · refleksi representasi</td><td>Meta-representasi</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="page-footer"><span class="ornament"></span>30<span class="ornament"></span></div>
+      </div>
+    </div>
+
+    <!-- LEAF 18 : DDE Siap Implementasi SD3 + SD4 -->
+    <div class="leaf" data-leaf="18">
+      <div class="page front">
+        <div class="page-inner">
+          <div class="eyebrow">DDE · Implementasi SD3</div>
+          <h3 class="section">Klasifikasi Daerah — 90 Menit</h3>
+          <p class="lead"><strong>Konteks:</strong> Perencanaan Acara · <strong>Tujuan:</strong> Klasifikasi 3 jenis daerah penyelesaian dengan pemahaman konseptual.</p>
+          <table>
+            <thead><tr><th>Fase SCALE</th><th>Strategi Diferensiasi &amp; ADP</th><th>Target LO</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Set up Goals</strong> 15'</td><td>Q: Daerah arsiran tunggal · C: Bagaimana 2 pertidaksamaan beririsan · Cl: Kapan tak ada solusi · <strong>Adopsi Stabilo 3 Warna</strong>: Hijau/Biru/Merah</td><td>LO-05, 09, 11, 15-17</td></tr>
+              <tr><td><strong>Contradict Adidactic</strong> 30'</td><td>Q: Visual step-by-step + Stabilo · C: <strong>Protokol 4 Langkah</strong> (Selesaikan→Identifikasi→Periksa→Tentukan) · Cl: Parameter sensitif + lintas topik · ADP Baru: ruang <em>peer teaching</em></td><td>LO-05, 09, 11, 15-17</td></tr>
+              <tr><td><strong>Anonymous Gallery</strong> 15'</td><td>Display klasifikasi dengan stabilo · ADP Baru: <em>peer teaching</em> terstruktur tentang protokol</td><td>Cross-fertilization</td></tr>
+              <tr><td><strong>Lock-In</strong> 15'</td><td>Ko-konstruksi tabel klasifikasi · integrasi Protokol 4 Langkah sebagai kerangka formal</td><td>Protokol terformalisasi</td></tr>
+              <tr><td><strong>Evaluate/Extended</strong> 15'</td><td>Soal transfer perencanaan · refleksi strategi efektif</td><td>Internalisasi alat</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="page-footer"><span class="ornament"></span>31<span class="ornament"></span></div>
+      </div>
+      <div class="page back">
+        <div class="page-inner">
+          <div class="eyebrow">DDE · Implementasi SD4</div>
+          <h3 class="section">Integrasi Optimasi — 90 Menit</h3>
+          <p class="lead"><strong>Konteks:</strong> Toko Roti · <strong>Tujuan:</strong> Mengintegrasikan seluruh konsep SPLTDV untuk optimasi mandiri.</p>
+          <table>
+            <thead><tr><th>Fase SCALE</th><th>Strategi Diferensiasi &amp; ADP</th><th>Target LO</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Set up Goals</strong> 10'</td><td>Q: Review <em>checklist</em> SD1-SD3 · C: "Mengapa perlu optimasi" · Cl: Multi-kriteria · ADP Baru: afirmasi kemandirian Quitter</td><td>LO-06, 12, 18</td></tr>
+              <tr><td><strong>Contradict Adidactic</strong> 35'</td><td>Q: <em>Checklist</em> 4 langkah TANPA <em>worked example</em> · C: Multi-strategi (grafis+aljabar+Desmos) · Cl: <strong>Desmos slider</strong> + <strong>binding constraints</strong> · ADP Baru: biarkan Camper menemukan titik tidak layak sendiri (<em>productive struggle</em>)</td><td>LO-06, 12, 18</td></tr>
+              <tr><td><strong>Anonymous Gallery</strong> 15'</td><td>Display strategi optimasi · <em>peer teaching</em> lintas profil · apresiasi kekuatan strategi berbeda</td><td>Diferensiasi konvergen</td></tr>
+              <tr><td><strong>Lock-In</strong> 20'</td><td>Q→C→Cl · MZ: prosedural · NF: kolom "mengapa" · F: kolom "pertimbangan praktis" · ko-konstruksi tabel komprehensif</td><td>Integrasi prosedur+konsep+aplikasi</td></tr>
+              <tr><td><strong>Evaluate/Extended</strong> 10'</td><td>Soal transfer pabrik mebel · refleksi komprehensif transformasi SD1→SD4 · meta-kognitif "bagaimana saya belajar"</td><td>Transfer mandiri penuh</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="page-footer"><span class="ornament"></span>32<span class="ornament"></span></div>
+      </div>
+    </div>
+
+    <!-- LEAF 19 : Alat Bantu Visual -->
+    <div class="leaf" data-leaf="19">
+      <div class="page front">
+        <div class="page-inner">
+          <div class="eyebrow">DDE · Alat Bantu Terformalisasi</div>
+          <h3 class="section">Kode Warna Grafis (SD2)</h3>
+          <p>Berdasarkan temuan empiris di SD2, kode warna grafis WAJIB digunakan untuk membantu interpretasi visual:</p>
+          <table>
+            <thead><tr><th>Warna</th><th>Makna</th><th>Penggunaan</th></tr></thead>
+            <tbody>
+              <tr><td><strong style="color:var(--emerald-deep);">Hijau</strong></td><td>Daerah valid / Untung / Memenuhi syarat</td><td>Arsiran daerah penyelesaian, area di atas titik impas</td></tr>
+              <tr><td><strong style="color:var(--maroon);">Merah</strong></td><td>Daerah tidak valid / Rugi / Tidak memenuhi</td><td>Area di luar daerah penyelesaian, area di bawah titik impas</td></tr>
+              <tr><td><strong style="color:#2a5fa3;">Biru</strong> (garis)</td><td>Garis batas / Titik impas</td><td>Garis pembatas persamaan linear</td></tr>
+            </tbody>
+          </table>
+          <h3 class="section" style="margin-top: 20px;">Stabilo 3 Warna untuk Klasifikasi (SD3)</h3>
+          <p>Ditemukan dari inisiatif siswa Quitter di SD3, kemudian diformalkan sebagai standar:</p>
+          <table>
+            <thead><tr><th>Stabilo</th><th>Jenis Daerah</th><th>Deskripsi</th></tr></thead>
+            <tbody>
+              <tr><td><strong style="color:var(--emerald-deep);">Hijau</strong></td><td>Terbatas (<em>bounded</em>)</td><td>Poligon tertutup dengan luas terbatas</td></tr>
+              <tr><td><strong style="color:#2a5fa3;">Biru</strong></td><td>Tak Terbatas (<em>unbounded</em>)</td><td>Meluas ke tak terhingga pada satu/lebih arah</td></tr>
+              <tr><td><strong style="color:var(--maroon);">Merah</strong></td><td>Kosong (<em>infeasible</em>)</td><td>Tidak ada daerah penyelesaian (kontradiksi)</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="page-footer"><span class="ornament"></span>33<span class="ornament"></span></div>
+      </div>
+      <div class="page back">
+        <div class="page-inner">
+          <div class="eyebrow">DDE · Strategi Bridging</div>
+          <h3 class="section">"Tabel sebagai Jembatan" (SD2)</h3>
+          <p>Strategi <em>bridging</em> yang diformalkan dari konsep siswa untuk transisi representasi:</p>
+          <table>
+            <thead><tr><th>Tahap</th><th>Aktivitas</th><th>Contoh (Fotokopi Pak Budi)</th></tr></thead>
+            <tbody>
+              <tr><td><strong>1. Konteks</strong></td><td>Memahami situasi nyata</td><td>Biaya tetap Rp 500.000, pendapatan Rp 100/lembar</td></tr>
+              <tr><td><strong>2. Tabel</strong></td><td>Tabel nilai untuk titik kunci</td><td>x = 0 → y = −500k · x = 5.000 → y = 0 (impas) · x = 10.000 → y = +500k</td></tr>
+              <tr><td><strong>3. Grafik</strong></td><td>Plot titik dari tabel ke koordinat</td><td>Plot 3+ titik · hubungkan · arsir daerah valid (hijau)</td></tr>
+              <tr><td><strong>4. Interpretasi</strong></td><td>Makna grafis dalam konteks</td><td>Atas garis = untung · bawah = rugi · pada garis = impas</td></tr>
+            </tbody>
+          </table>
+          <h3 class="section" style="margin-top: 20px;">Empat Alat Bantu Lintas SD</h3>
+          <table>
+            <thead><tr><th>Alat Bantu</th><th>SD</th><th>Sumber</th></tr></thead>
+            <tbody>
+              <tr><td>Kode Warna Grafis</td><td>SD2</td><td><em>Temuan empiris</em></td></tr>
+              <tr><td>Stabilo 3 Warna</td><td>SD3</td><td><em>Inisiatif siswa Quitter</em></td></tr>
+              <tr><td>"Tabel sebagai Jembatan"</td><td>SD2</td><td><em>Konsep siswa</em></td></tr>
+              <tr><td>Desmos Slider</td><td>SD4</td><td><em>Temuan empiris</em></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="page-footer"><span class="ornament"></span>34<span class="ornament"></span></div>
+      </div>
+    </div>
+
+    <!-- LEAF 20 : Protokol 4 Langkah + Desmos -->
+    <div class="leaf" data-leaf="20">
+      <div class="page front">
+        <div class="page-inner">
+          <div class="eyebrow">DDE · Kerangka Kognitif</div>
+          <h3 class="section">Protokol 4 Langkah Klasifikasi Daerah (SD3)</h3>
+          <p>Diformalkan dari aplikasi efektif Camper di SD3. Memberikan kerangka sistematis untuk klasifikasi daerah penyelesaian.</p>
+          <table>
+            <thead><tr><th>Langkah</th><th>Aktivitas</th><th>Contoh</th></tr></thead>
+            <tbody>
+              <tr><td><strong>1. Selesaikan</strong></td><td>Ubah pertidaksamaan ke bentuk standar</td><td><em>2x + 3y ≤ 12 → y ≤ (12 − 2x)/3</em></td></tr>
+              <tr><td><strong>2. Identifikasi</strong></td><td>Tandai jenis batasan: maks (≤) atau min (≥)</td><td>Buat tabel: Batasan │ Jenis │ Nilai</td></tr>
+              <tr><td><strong>3. Periksa</strong></td><td>Cek kontradiksi: Σ(minimal) &gt; maksimal?</td><td>Jika YA → daerah <strong>KOSONG</strong></td></tr>
+              <tr><td><strong>4. Tentukan</strong></td><td>Klasifikasi berdasarkan kriteria</td><td>Maks + Min → Terbatas · Hanya satu → Tak Terbatas</td></tr>
+            </tbody>
+          </table>
+          <div class="callout">
+            <span class="callout-title">Mengapa Efektif</span>
+            <p style="margin: 0; font-size: 11px;">Protokol ini bekerja karena <strong>memisahkan langkah analisis dari langkah grafis</strong>. Siswa Camper terbiasa langsung menggambar; protokol melatih mereka <em>menganalisis dulu</em>, sehingga menggambar menjadi <em>verifikasi</em>, bukan tebak-tebakan.</p>
+          </div>
+        </div>
+        <div class="page-footer"><span class="ornament"></span>35<span class="ornament"></span></div>
+      </div>
+      <div class="page back">
+        <div class="page-inner">
+          <div class="eyebrow">DDE · Discovery Learning</div>
+          <h3 class="section">Panduan Desmos untuk SD4</h3>
+          <p>Panduan eksplisit penggunaan Desmos untuk siswa Climber dalam mengeksplorasi optimasi:</p>
+          <table>
+            <thead><tr><th>Langkah</th><th>Aktivitas</th></tr></thead>
+            <tbody>
+              <tr><td><strong>1.</strong></td><td>Input semua pertidaksamaan ke Desmos (gunakan ≤ dan ≥)</td></tr>
+              <tr><td><strong>2.</strong></td><td>Identifikasi daerah layak (<em>feasible region</em>) yang diarsir otomatis</td></tr>
+              <tr><td><strong>3.</strong></td><td>Input fungsi tujuan Z = ax + by sebagai <em>slider</em></td></tr>
+              <tr><td><strong>4.</strong></td><td>Geser <em>slider</em> dan amati titik sudut mana yang optimal</td></tr>
+              <tr><td><strong>5.</strong></td><td>Eksplorasi sensitivitas: ubah satu parameter, amati perubahan solusi</td></tr>
+            </tbody>
+          </table>
+          <div class="callout emerald">
+            <span class="callout-title">Pertanyaan Pemandu</span>
+            <p style="margin: 0; font-size: 11px;"><em>"Batasan mana yang jika diubah akan mengubah solusi optimal? Mengapa?"</em></p>
+            <p style="margin: 6px 0 0 0; font-size: 11px;">Pertanyaan ini secara alamiah mengarahkan siswa pada konsep <strong>binding constraints</strong> — batasan aktif yang menentukan solusi optimal. Konsep lanjutan ini muncul melalui <em>discovery</em>, bukan transmisi.</p>
+          </div>
+          <div class="callout maroon">
+            <span class="callout-title">Catatan Penting</span>
+            <p style="margin: 0; font-size: 11px;">Desmos bukan sekadar alat bantu — ia adalah <em>medium discovery</em>. Visualisasi dinamis memungkinkan eksplorasi yang sulit dicapai dengan metode statis di kertas.</p>
+          </div>
+        </div>
+        <div class="page-footer"><span class="ornament"></span>36<span class="ornament"></span></div>
+      </div>
+    </div>
+
+    <!-- LEAF 21 : Matriks Scaffolding + Fading -->
+    <div class="leaf" data-leaf="21">
+      <div class="page front">
+        <div class="page-inner">
+          <div class="eyebrow">DDE · Panduan Scaffolding</div>
+          <h3 class="section">Matriks Scaffolding per Profil AQ</h3>
+          <p>Panduan <em>scaffolding</em> tervalidasi empiris untuk setiap profil di setiap Situasi Didaktis.</p>
+          <table>
+            <thead><tr><th>SD</th><th>Quitter (Prosedural)</th><th>Camper (Metakognitif)</th><th>Climber (Strategis)</th></tr></thead>
+            <tbody>
+              <tr><td><strong>SD1</strong></td><td><em>Worked example</em> → terpandu → mandiri (<em>fading</em> 3 tahap)<br/><em>wait time</em> 10+ detik</td><td>Kerangka 4 langkah + pertanyaan "mengapa"<br/>Justifikasi konseptual</td><td>Minimal <em>scaffolding</em> + pertanyaan perluasan<br/>Eksplorasi mandiri</td></tr>
+              <tr><td><strong>SD2</strong></td><td>5 langkah eksplisit + kertas berpetak + kode warna<br/>Visual aid</td><td>"Tabel sebagai Jembatan" + analisis multi-representasi<br/>Multi-kuadran</td><td>Investigasi 3 model + titik impas<br/>Generalisasi pola</td></tr>
+              <tr><td><strong>SD3</strong></td><td>Visual + Stabilo 3 Warna<br/>Alat bantu konkret</td><td>Protokol 4 Langkah + <em>peer teaching</em><br/>Kerangka sistematis</td><td>Parameter sensitif + lintas topik<br/>Analisis mendalam</td></tr>
+              <tr><td><strong>SD4</strong></td><td><em>Checklist</em> 4 langkah <strong>tanpa</strong> <em>worked example</em><br/>Kemandirian + afirmasi</td><td>Multi-strategi (grafis+aljabar+Desmos)<br/><em>Productive struggle</em></td><td>Desmos slider + <em>binding constraints</em><br/><em>Discovery learning</em></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="page-footer"><span class="ornament"></span>37<span class="ornament"></span></div>
+      </div>
+      <div class="page back">
+        <div class="page-inner">
+          <div class="eyebrow">DDE · Prinsip Fading</div>
+          <h3 class="section">Pengurangan Scaffolding Bertahap</h3>
+          <p>Pengurangan <em>scaffolding</em> harus <em>gradual</em> dan terukur dari SD1 ke SD4 — empat tahap terbukti sebagai durasi optimal.</p>
+          <table>
+            <thead><tr><th>SD</th><th>Quitter</th><th>Camper</th><th>Climber</th><th>Level</th></tr></thead>
+            <tbody>
+              <tr><td><strong>SD1</strong></td><td><em>Worked example</em> lengkap</td><td>Kerangka 4 langkah + pertanyaan</td><td>Pertanyaan perluasan saja</td><td><strong style="color:var(--maroon);">Tinggi → Sedang</strong></td></tr>
+              <tr><td><strong>SD2</strong></td><td>5 langkah + visual aids</td><td>Tabel Jembatan + analisis</td><td>Investigasi mandiri</td><td><strong style="color:var(--gold-deep);">Sedang → Rendah</strong></td></tr>
+              <tr><td><strong>SD3</strong></td><td>Visual + stabilo</td><td>Protokol 4 Langkah</td><td>Eksplorasi parameter</td><td><strong style="color:#2a5fa3;">Rendah → Minimal</strong></td></tr>
+              <tr><td><strong>SD4</strong></td><td><em>Checklist</em> tanpa contoh</td><td>Multi-strategi mandiri</td><td>Desmos slider mandiri</td><td><strong style="color:var(--emerald-deep);">Minimal → Nol</strong></td></tr>
+            </tbody>
+          </table>
+          <div class="callout emerald">
+            <span class="callout-title">Bahaya Salah Tempo</span>
+            <p style="margin: 0; font-size: 11px;"><strong>Terlalu cepat</strong> mengurangi <em>scaffolding</em> menyebabkan frustrasi dan regresi (terutama pada Quitter). <strong>Terlalu lambat</strong> menyebabkan ketergantungan kronis. Pemantauan respons siswa per SD adalah kunci kalibrasi yang tepat.</p>
+          </div>
+        </div>
+        <div class="page-footer"><span class="ornament"></span>38<span class="ornament"></span></div>
+      </div>
+    </div>
+
+    <!-- LEAF 22 : Struktur Evaluasi + Alokasi Waktu -->
+    <div class="leaf" data-leaf="22">
+      <div class="page front">
+        <div class="page-inner">
+          <div class="eyebrow">DDE · Evaluasi Numerasi</div>
+          <h3 class="section">Instrumen Evaluasi Berjenjang</h3>
+          <p>Evaluasi kemampuan numerasi menggunakan tes pilihan ganda berjenjang. <strong>Semua siswa mengerjakan seluruh 30 soal</strong> — diferensiasi ada pada karakteristik soal, bukan pemilihan.</p>
+          <table>
+            <thead><tr><th>Tingkat</th><th>Jumlah</th><th>Karakteristik</th><th>Waktu</th></tr></thead>
+            <tbody>
+              <tr><td><strong style="color:var(--maroon);">Quitter</strong></td><td>10 soal</td><td>Konteks familiar, data eksplisit, langkah terstruktur</td><td>20 menit</td></tr>
+              <tr><td><strong style="color:var(--gold-deep);">Camper</strong></td><td>10 soal</td><td>Konteks bervariasi, perlu analisis, multi-langkah</td><td>20 menit</td></tr>
+              <tr><td><strong style="color:var(--emerald-deep);">Climber</strong></td><td>10 soal</td><td>Konteks kompleks, <em>open-ended reasoning</em></td><td>30 menit</td></tr>
+              <tr><td><strong>Total</strong></td><td><strong>30 soal</strong></td><td>Seluruh siswa mengerjakan semua</td><td><strong>70 menit</strong></td></tr>
+            </tbody>
+          </table>
+          <h4 class="sub">Distribusi Materi Soal</h4>
+          <table>
+            <thead><tr><th>Materi</th><th>Q</th><th>C</th><th>Cl</th><th>Total</th></tr></thead>
+            <tbody>
+              <tr><td>SD1 — Konsep Dasar</td><td>10</td><td>10</td><td>10</td><td>30</td></tr>
+              <tr><td>SD2 — Representasi</td><td>10</td><td>10</td><td>10</td><td>30</td></tr>
+              <tr><td>SD3 — Klasifikasi</td><td>10</td><td>10</td><td>10</td><td>30</td></tr>
+              <tr><td>SD4 — Optimasi</td><td>10</td><td>10</td><td>10</td><td>30</td></tr>
+              <tr><td><strong>Total</strong></td><td><strong>40</strong></td><td><strong>40</strong></td><td><strong>40</strong></td><td><strong>120</strong></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="page-footer"><span class="ornament"></span>39<span class="ornament"></span></div>
+      </div>
+      <div class="page back">
+        <div class="page-inner">
+          <div class="eyebrow">DDE · Alokasi Waktu</div>
+          <h3 class="section">Skema 8 Pertemuan — Total 638 Menit</h3>
+          <p>Implementasi DDE dirancang dalam delapan pertemuan: empat pertemuan untuk Situasi Didaktis dan empat pertemuan untuk evaluasi numerasi.</p>
+          <table>
+            <thead><tr><th>Pertemuan</th><th>Materi</th><th>Konteks</th><th>Durasi</th></tr></thead>
+            <tbody>
+              <tr><td>1</td><td>SD1 — Konsep Dasar</td><td>Jajanan Kantin</td><td>88 menit</td></tr>
+              <tr><td>2</td><td>Tes Numerasi 1</td><td>—</td><td>70 menit</td></tr>
+              <tr><td>3</td><td>SD2 — Representasi Grafis</td><td>Usaha Fotokopi</td><td>90 menit</td></tr>
+              <tr><td>4</td><td>Tes Numerasi 2</td><td>—</td><td>70 menit</td></tr>
+              <tr><td>5</td><td>SD3 — Klasifikasi Daerah</td><td>Perencanaan Acara</td><td>90 menit</td></tr>
+              <tr><td>6</td><td>Tes Numerasi 3</td><td>—</td><td>70 menit</td></tr>
+              <tr><td>7</td><td>SD4 — Integrasi Optimasi</td><td>Produksi Toko Roti</td><td>90 menit</td></tr>
+              <tr><td>8</td><td>Tes Numerasi 4</td><td>—</td><td>70 menit</td></tr>
+              <tr><td colspan="3"><strong>Total</strong></td><td><strong>638 menit</strong></td></tr>
+            </tbody>
+          </table>
+          <div class="callout">
+            <span class="callout-title">Catatan Implementasi</span>
+            <p style="margin: 0; font-size: 11px;">Pola berselang antara pembelajaran dan evaluasi memungkinkan guru untuk: (1) memantau resolusi LO secara berkala, (2) melakukan kalibrasi <em>scaffolding</em> antar SD, (3) memberikan ruang konsolidasi pemahaman bagi siswa.</p>
+          </div>
+        </div>
+        <div class="page-footer"><span class="ornament"></span>40<span class="ornament"></span></div>
+      </div>
+    </div>
+
+    <!-- LEAF 23 : 8 Prinsip Kunci + Penutup -->
+    <div class="leaf" data-leaf="23">
+      <div class="page front">
+        <div class="page-inner">
+          <div class="eyebrow">DDE · Catatan untuk Guru</div>
+          <h3 class="section">Tujuh Prinsip Kunci Implementasi</h3>
+          <table>
+            <thead><tr><th>Prinsip</th><th>Esensi</th></tr></thead>
+            <tbody>
+              <tr><td><strong>1. Fading Terukur</strong></td><td>Pengurangan <em>scaffolding</em> gradual: tinggi → sedang → rendah → minimal/nol. Empat tahap optimal.</td></tr>
+              <tr><td><strong>2. Diferensiasi Konvergen</strong></td><td>Berbagai jalur menuju satu tujuan. Bukan segregasi — pengayaan melalui keragaman strategi.</td></tr>
+              <tr><td><strong>3. Productive Struggle</strong></td><td>Berani membiarkan siswa "hampir salah" — agar mereka temukan sendiri pentingnya verifikasi. Jangan koreksi langsung.</td></tr>
+              <tr><td><strong>4. Refleksi Meta-Kognitif</strong></td><td>Eksplisit dan konsisten. Tanyakan "bagaimana kamu belajar" — bukan hanya "apa yang kamu pelajari".</td></tr>
+              <tr><td><strong>5. Multi-Strategi</strong></td><td>Beri ruang siswa memilih metode. Kebebasan mengembangkan berpikir strategis dan validasi mandiri.</td></tr>
+              <tr><td><strong>6. Teknologi sebagai Discovery</strong></td><td>Desmos bukan alat bantu — ia <em>medium</em>. <em>Slider</em> dan visualisasi dinamis memfasilitasi pemahaman.</td></tr>
+              <tr><td><strong>7. Anonymous Gallery</strong></td><td>Keanoniman = faktor determinan keamanan psikologis. Pertahankan konsistensi sepanjang implementasi.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="page-footer"><span class="ornament"></span>41<span class="ornament"></span></div>
+      </div>
+      <div class="page back">
+        <div class="page-inner">
+          <div class="eyebrow">Refleksi Akhir</div>
+          <h3 class="section">Penutup</h3>
+          <p>DDE ini bukan dokumen akhir — ia adalah <em>fotografi sebuah perjalanan</em>. Setiap implementasi berikutnya akan menambahkan respons-respons baru, ADP-ADP baru, dan mungkin alat bantu baru yang lahir dari kreativitas siswa.</p>
+          <p>Yang dipertahankan adalah <strong>logika dasarnya</strong>: bahwa setiap kelas adalah ekosistem kompleks dengan profil ketahanan yang beragam, dan bahwa <em>scaffolding</em> yang baik adalah <em>scaffolding</em> yang menghormati keragaman tersebut.</p>
+          <div class="ornament-rule" style="margin: 22px 0;"><span class="line"></span><span class="glyph">❦</span><span class="line"></span></div>
+          <div class="closing-quote">
+            <em style="display:block; font-family: 'Cormorant Garamond', serif; font-size: 18px; line-height: 1.45; color: var(--emerald-deep); text-align: center;">"DDH adalah peta jalan, DDE adalah jejak langkah. Bersama keduanya, pendidik tahu ke mana harus pergi — dan siapa yang berjalan bersamanya."</em>
+          </div>
+          <div class="ornament-rule" style="margin: 22px 0;"><span class="line"></span><span class="glyph">❦</span><span class="line"></span></div>
+          <p style="text-align: center; font-style: italic; font-size: 11.5px; opacity: 0.75;">Selamat menemani siswa Anda mendaki.</p>
+        </div>
+        <div class="page-footer"><span class="ornament"></span>42<span class="ornament"></span></div>
+      </div>
+    </div>
+
+    <!-- LEAF 24 : Endpaper + Back cover -->
+    <div class="leaf" data-leaf="24">
+      <div class="page front endpaper-back">
+        <div class="page-inner">
+          <div class="endpaper-content">
+            <div class="endpaper-glyph">❦</div>
+            <p class="endpaper-line">DDH menyediakan <em>peta dugaan</em>.</p>
+            <p class="endpaper-line">DDE menyediakan <em>peta perjalanan</em>.</p>
+            <div class="ornament-rule" style="margin: 24px auto; max-width: 220px;"><span class="line"></span><span class="glyph">✦</span><span class="line"></span></div>
+            <p class="endpaper-line">Dari empat situasi didaktis,</p>
+            <p class="endpaper-line">tumbuh empat alat bantu siswa,</p>
+            <p class="endpaper-line">dan tiga pelajaran tentang ketahanan.</p>
+          </div>
+        </div>
+      </div>
+      <div class="page back back-cover">
+        <div class="back-cover-inner">
+          <div class="back-cover-top">
+            <div class="back-cover-eyebrow">Penelitian Desain Didaktis</div>
+            <div class="back-cover-glyph">❦</div>
+          </div>
+          <div class="back-cover-blurb">
+            <p>Dokumen perjalanan rancangan teoretis (DDH) menuju desain teruji empiris (DDE) untuk pembelajaran SPLTDV berbasis <em>Adversity Quotient</em>.</p>
+            <p>Memuat pemetaan 18 <em>learning obstacles</em>, empat Situasi Didaktis dengan ADP berdiferensiasi, 16 ADP baru hasil temuan empiris, formalisasi alat bantu (Kode Warna, Stabilo 3 Warna, Tabel Jembatan, Protokol 4 Langkah, Panduan Desmos), matriks <em>scaffolding</em>, prinsip <em>fading</em>, dan tujuh prinsip kunci untuk guru.</p>
+          </div>
+          <div class="back-cover-quote">
+            <em>"DDH adalah peta jalan, DDE adalah jejak langkah."</em>
+          </div>
+          <div class="back-cover-bottom">
+            <div class="back-cover-publisher">
+              <div class="pub-mark">❦</div>
+              <div class="pub-name">Makassar · 2025</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- INSERT_LEAVES_HERE -->
+
+  </div>
+</div>
+
+<!-- Navigation Controls -->
+<div class="nav-controls">
+  <button class="nav-btn" id="firstBtn" title="Halaman pertama">⇤</button>
+  <button class="nav-btn" id="prevBtn" title="Sebelumnya">‹</button>
+  <div class="page-counter"><span class="current" id="currentPage">1</span> / <span id="totalPages">2</span></div>
+  <button class="nav-btn" id="nextBtn" title="Selanjutnya">›</button>
+  <button class="nav-btn" id="lastBtn" title="Halaman terakhir">⇥</button>
+</div>
+
+<!-- TOC Overlay -->
+<div class="toc-overlay" id="tocOverlay">
+  <div class="toc-panel">
+    <button class="toc-close" id="tocCloseBtn">×</button>
+    <div class="toc-sub">Index · Daftar</div>
+    <h2>Daftar Isi</h2>
+    <div class="ornament-rule"><span class="line"></span><span class="glyph">❖</span><span class="line"></span></div>
+    <ul class="toc-list" id="tocList"></ul>
+  </div>
+</div>
+
+<script>
+(function() {
+  'use strict';
+
+  const leaves = Array.from(document.querySelectorAll('.leaf'));
+  const totalLeaves = leaves.length;
+  let currentLeaf = 0; // index of next leaf to be flipped (0..totalLeaves)
+
+  const currentPageEl = document.getElementById('currentPage');
+  const totalPagesEl = document.getElementById('totalPages');
+  const prevBtn = document.getElementById('prevBtn');
+  const nextBtn = document.getElementById('nextBtn');
+  const firstBtn = document.getElementById('firstBtn');
+  const lastBtn = document.getElementById('lastBtn');
+  const tocBtn = document.getElementById('tocBtn');
+  const tocOverlay = document.getElementById('tocOverlay');
+  const tocCloseBtn = document.getElementById('tocCloseBtn');
+  const tocList = document.getElementById('tocList');
+
+  // Set initial z-index: top leaves (low index) on top of stack
+  function resetZIndices() {
+    leaves.forEach((leaf, i) => {
+      if (leaf.classList.contains('flipped')) {
+        // Flipped leaves stack on the left; later flipped = higher z
+        leaf.style.zIndex = totalLeaves + i + 1;
+      } else {
+        // Unflipped: leaf 0 on top of right-side stack
+        leaf.style.zIndex = totalLeaves - i;
+      }
+    });
+  }
+
+  function updateUI() {
+    // Page count: each leaf = 2 pages
+    const totalPages = totalLeaves * 2;
+    // currentPage = pages that have been "turned past" + 1 (the current right-hand page)
+    // When currentLeaf=0, we're seeing page 1 (cover front)
+    // When currentLeaf=1, we've flipped 1 leaf, so we see pages 2-3 (leaf 0 back + leaf 1 front)
+    let displayPage;
+    if (currentLeaf === 0) {
+      displayPage = 1;
+    } else if (currentLeaf >= totalLeaves) {
+      displayPage = totalPages;
+    } else {
+      displayPage = currentLeaf * 2 + 1;
+    }
+    currentPageEl.textContent = displayPage;
+    totalPagesEl.textContent = totalPages;
+
+    prevBtn.disabled = currentLeaf === 0;
+    firstBtn.disabled = currentLeaf === 0;
+    nextBtn.disabled = currentLeaf >= totalLeaves;
+    lastBtn.disabled = currentLeaf >= totalLeaves;
+  }
+
+  function flipNext() {
+    if (currentLeaf >= totalLeaves) return;
+    const leaf = leaves[currentLeaf];
+    leaf.classList.add('flipped');
+    leaf.style.zIndex = totalLeaves + currentLeaf + 1;
+    currentLeaf++;
+    updateUI();
+  }
+
+  function flipPrev() {
+    if (currentLeaf <= 0) return;
+    currentLeaf--;
+    const leaf = leaves[currentLeaf];
+    leaf.classList.remove('flipped');
+    leaf.style.zIndex = totalLeaves - currentLeaf;
+    updateUI();
+  }
+
+  function goToLeaf(targetLeaf) {
+    targetLeaf = Math.max(0, Math.min(totalLeaves, targetLeaf));
+    if (targetLeaf > currentLeaf) {
+      // Flip forward
+      while (currentLeaf < targetLeaf) {
+        const leaf = leaves[currentLeaf];
+        leaf.classList.add('flipped');
+        leaf.style.zIndex = totalLeaves + currentLeaf + 1;
+        currentLeaf++;
+      }
+    } else if (targetLeaf < currentLeaf) {
+      while (currentLeaf > targetLeaf) {
+        currentLeaf--;
+        const leaf = leaves[currentLeaf];
+        leaf.classList.remove('flipped');
+        leaf.style.zIndex = totalLeaves - currentLeaf;
+      }
+    }
+    updateUI();
+  }
+
+  function goToFirst() { goToLeaf(0); }
+  function goToLast() { goToLeaf(totalLeaves); }
+
+  // Button bindings
+  prevBtn.addEventListener('click', flipPrev);
+  nextBtn.addEventListener('click', flipNext);
+  firstBtn.addEventListener('click', goToFirst);
+  lastBtn.addEventListener('click', goToLast);
+
+  // Click on book edges to flip
+  const book = document.querySelector('.book');
+  if (book) {
+    book.addEventListener('click', (e) => {
+      // Ignore if clicking on a link or interactive element
+      if (e.target.closest('a, button, input')) return;
+      const rect = book.getBoundingClientRect();
+      const clickX = e.clientX - rect.left;
+      const isLeftHalf = clickX < rect.width / 2;
+      // Only treat clicks near edges (outer 25% on each side)
+      const edgeZone = rect.width * 0.25;
+      if (clickX < edgeZone) {
+        flipPrev();
+      } else if (clickX > rect.width - edgeZone) {
+        flipNext();
+      }
+    });
+  }
+
+  // Keyboard navigation
+  document.addEventListener('keydown', (e) => {
+    if (tocOverlay.classList.contains('open')) {
+      if (e.key === 'Escape') closeToc();
+      return;
+    }
+    if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') {
+      e.preventDefault();
+      flipNext();
+    } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+      e.preventDefault();
+      flipPrev();
+    } else if (e.key === 'Home') {
+      e.preventDefault();
+      goToFirst();
+    } else if (e.key === 'End') {
+      e.preventDefault();
+      goToLast();
+    }
+  });
+
+  // TOC overlay
+  function openToc() { tocOverlay.classList.add('open'); }
+  function closeToc() { tocOverlay.classList.remove('open'); }
+
+  if (tocBtn) tocBtn.addEventListener('click', openToc);
+  if (tocCloseBtn) tocCloseBtn.addEventListener('click', closeToc);
+  tocOverlay.addEventListener('click', (e) => {
+    if (e.target === tocOverlay) closeToc();
+  });
+
+  // Build TOC dynamically
+  const tocEntries = [
+    { type: 'front',   title: 'Sampul',                                 leaf: 0,  page: '—' },
+    { type: 'front',   title: 'Halaman Judul',                          leaf: 1,  page: 'i' },
+    { type: 'front',   title: 'Kata Pengantar',                         leaf: 1,  page: 'ii' },
+    { type: 'front',   title: 'Daftar Isi · Petunjuk',                  leaf: 2,  page: 'iii' },
+    { type: 'chapter', title: 'BAGIAN I — DDH (Hipotetik)',             leaf: 3,  page: '1' },
+    { type: 'sub',     title: 'Pemetaan Learning Obstacles',            leaf: 3,  page: '2' },
+    { type: 'sub',     title: 'LO Quitter (6 hambatan)',                leaf: 4,  page: '3' },
+    { type: 'sub',     title: 'LO Camper (6 hambatan)',                 leaf: 4,  page: '4' },
+    { type: 'sub',     title: 'LO Climber (6 hambatan)',                leaf: 5,  page: '5' },
+    { type: 'sub',     title: 'Siklus Hambatan per AQ',                 leaf: 5,  page: '6' },
+    { type: 'sub',     title: 'Target Capaian per Profil',              leaf: 6,  page: '7' },
+    { type: 'sub',     title: 'SD1 — Konsep Dasar (Kantin)',            leaf: 7,  page: '9' },
+    { type: 'sub',     title: 'SD2 — Representasi Grafis (Fotokopi)',   leaf: 8,  page: '11' },
+    { type: 'sub',     title: 'SD3 — Klasifikasi Daerah (Perencanaan)', leaf: 9,  page: '13' },
+    { type: 'sub',     title: 'SD4 — Optimasi (Toko Roti)',             leaf: 10, page: '15' },
+    { type: 'sub',     title: 'Sintesis &amp; Kontribusi Inovatif DDH', leaf: 11, page: '17' },
+    { type: 'chapter', title: 'BAGIAN II — DDE (Empiris)',              leaf: 12, page: '19' },
+    { type: 'sub',     title: 'Pendahuluan &amp; Komponen DDE',         leaf: 12, page: '20' },
+    { type: 'sub',     title: 'Analisis Metapedadidaktik',              leaf: 13, page: '21' },
+    { type: 'sub',     title: 'Transformasi Siswa SD1→SD4',             leaf: 13, page: '22' },
+    { type: 'sub',     title: 'Komponen Terkonfirmasi Efektif',         leaf: 14, page: '23' },
+    { type: 'sub',     title: 'Sembilan Revisi DDH→DDE',                leaf: 14, page: '24' },
+    { type: 'sub',     title: '16 ADP Baru (Empat SD)',                 leaf: 15, page: '25' },
+    { type: 'sub',     title: 'Pemetaan 18 Learning Obstacles',         leaf: 16, page: '27' },
+    { type: 'sub',     title: 'DDE Implementasi SD1 &amp; SD2',         leaf: 17, page: '29' },
+    { type: 'sub',     title: 'DDE Implementasi SD3 &amp; SD4',         leaf: 18, page: '31' },
+    { type: 'sub',     title: 'Kode Warna &amp; Stabilo 3 Warna',       leaf: 19, page: '33' },
+    { type: 'sub',     title: 'Tabel Jembatan',                         leaf: 19, page: '34' },
+    { type: 'sub',     title: 'Protokol 4 Langkah',                     leaf: 20, page: '35' },
+    { type: 'sub',     title: 'Panduan Desmos',                         leaf: 20, page: '36' },
+    { type: 'sub',     title: 'Matriks Scaffolding',                    leaf: 21, page: '37' },
+    { type: 'sub',     title: 'Prinsip Fading',                         leaf: 21, page: '38' },
+    { type: 'sub',     title: 'Evaluasi Berjenjang',                    leaf: 22, page: '39' },
+    { type: 'sub',     title: 'Alokasi Waktu (8 Pertemuan)',            leaf: 22, page: '40' },
+    { type: 'sub',     title: 'Tujuh Prinsip Kunci',                    leaf: 23, page: '41' },
+    { type: 'sub',     title: 'Penutup &amp; Refleksi',                 leaf: 23, page: '42' },
+    { type: 'back',    title: 'Sampul Belakang',                        leaf: 24, page: '—' }
+  ];
+
+  tocEntries.forEach(entry => {
+    const li = document.createElement('li');
+    li.className = entry.type;
+    li.innerHTML = `
+      <span class="toc-title">${entry.title}</span>
+      <span class="toc-dots"></span>
+      <span class="toc-num">${entry.page}</span>
+    `;
+    li.addEventListener('click', () => {
+      goToLeaf(entry.leaf);
+      closeToc();
+    });
+    tocList.appendChild(li);
+  });
+
+  // Initial setup
+  resetZIndices();
+  updateUI();
+
+  // Touch swipe support for mobile
+  let touchStartX = null;
+  let touchStartY = null;
+  document.addEventListener('touchstart', (e) => {
+    if (e.touches.length === 1) {
+      touchStartX = e.touches[0].clientX;
+      touchStartY = e.touches[0].clientY;
+    }
+  }, { passive: true });
+
+  document.addEventListener('touchend', (e) => {
+    if (touchStartX === null) return;
+    const touch = e.changedTouches[0];
+    const dx = touch.clientX - touchStartX;
+    const dy = touch.clientY - touchStartY;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+      if (dx < 0) flipNext();
+      else flipPrev();
+    }
+    touchStartX = null;
+    touchStartY = null;
+  }, { passive: true });
+
+})();
+</script>
+</body>
+</html>
